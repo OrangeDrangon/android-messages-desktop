@@ -7,6 +7,7 @@ const OS_NAME = process.platform;
 export const IS_WINDOWS = OS_NAME === "win32";
 export const IS_MAC = OS_NAME === "darwin";
 export const IS_LINUX = OS_NAME === "linux";
+export const IS_FLATPAK = IS_LINUX && Boolean(process.env.FLATPAK_ID);
 
 // Environment and paths
 export const IS_DEV = !app.isPackaged || process.env.NODE_ENV === "development";

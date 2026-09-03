@@ -4,35 +4,55 @@
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>MIT</project_license>
   <name>Android Messages</name>
-  <summary>Android Messages as a cross-platform desktop application</summary>
+  <summary>Send and receive SMS and RCS messages from your desktop</summary>
   <description>
-    <p>Android Messages Desktop is a wrapper around the official Google Messages web interface.</p>
-    <p>Run Android Messages as a desktop app, a la iMessage. For those of us that prefer not to have a browser tab always open for this sort of thing.</p>
+    <p>Android Messages Desktop is an unofficial desktop wrapper around the Google Messages web interface, letting you text from your computer without keeping a browser tab open.</p>
+    <p>Features include optional system tray integration with unread indicators and recent conversations, desktop notifications with configurable content privacy, taskbar alerts, and spell checking.</p>
     <p>Not affiliated with Google in any way. Android is a trademark of Google LLC.</p>
   </description>
   <launchable type="desktop-id">io.github.OrangeDrangon.android-messages-desktop.desktop</launchable>
-  <developer id="github.com.OrangeDrangon">
+  <developer id="io.github.orangedrangon">
     <name>OrangeDrangon</name>
-  </developer>  
+  </developer>
+  <branding>
+    <color type="primary" scheme_preference="light">#d2e3fc</color>
+    <color type="primary" scheme_preference="dark">#174ea6</color>
+  </branding>
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+  </supports>
   <screenshots>
     <screenshot type="default">
       <caption>Welcome screen</caption>
-      <image type="source">https://raw.githubusercontent.com/OrangeDrangon/android-messages-desktop/refs/heads/master/assets/android-messages-init-1.png</image>
+      <image type="source" width="967" height="695">https://raw.githubusercontent.com/OrangeDrangon/android-messages-desktop/master/assets/android-messages-init-1.png</image>
     </screenshot>
     <screenshot>
-      <caption>Sign-in or scan QR</caption>
-      <image type="source">https://raw.githubusercontent.com/OrangeDrangon/android-messages-desktop/refs/heads/master/assets/android-messages-init-2.png</image>
-    </screenshot>    
+      <caption>Pair your phone via QR code</caption>
+      <image type="source" width="967" height="712">https://raw.githubusercontent.com/OrangeDrangon/android-messages-desktop/master/assets/android-messages-init-2.png</image>
+    </screenshot>
   </screenshots>
   <url type="homepage">https://github.com/OrangeDrangon/android-messages-desktop</url>
-  <url type="bugtracker">https://github.com/OrangeDrangon/android-messages-desktop/issues</url>  
-<categories>
-  <category>Chat</category>
-  <category>InstantMessaging</category>
-  <category>Telephony</category>
-</categories>  
+  <url type="bugtracker">https://github.com/OrangeDrangon/android-messages-desktop/issues</url>
+  <url type="vcs-browser">https://github.com/OrangeDrangon/android-messages-desktop</url>
   <releases>
-    <release version="6.0.3" date="2026-06-23" />
+    <release version="7.0.0" date="2026-12-03">
+      <description>
+        <p>Add custom stylesheet support, harden renderer sandboxing and IPC, upgrade to Electron 45, support copying images from the context menu, and migrate to esbuild.</p>
+      </description>
+    </release>
+    <release version="6.1.1" date="2026-09-02">
+      <description>
+        <p>Fix connection loss and reload failures after system suspend, dependency updates, and maintenance.</p>
+      </description>
+    </release>
+    <release version="6.1.0" date="2026-08-20">
+      <description>
+        <p>Release v6.1.0.</p>
+      </description>
+    </release>
   </releases>
-  <content_rating type="oars-1.1" />
+  <content_rating type="oars-1.1">
+    <content_attribute id="social-chat">intense</content_attribute>
+  </content_rating>
 </component>

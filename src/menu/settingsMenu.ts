@@ -1,5 +1,5 @@
 import { BaseWindow, MenuItem, MenuItemConstructorOptions } from "electron";
-import { IS_MAC } from "../helpers/constants";
+import { IS_FLATPAK, IS_MAC } from "../helpers/constants";
 import { openCustomCssFile, reloadCustomCss } from "../helpers/customCss";
 import { settings } from "../helpers/settings";
 import { separator } from "./items/separator";
@@ -139,8 +139,12 @@ export function createSettingsMenu(): MenuItemConstructorOptions {
           },
         ],
       },
-      separator,
       {
+        ...separator,
+        visible: !IS_FLATPAK,
+      },
+      {
+        visible: !IS_FLATPAK,
         id: "checkForUpdateOnLaunchEnabledMenuItem",
         label: "Check for Update on Launch",
         type: "checkbox",
