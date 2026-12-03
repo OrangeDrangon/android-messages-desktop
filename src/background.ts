@@ -102,7 +102,7 @@ if (gotTheLock) {
           : path.resolve(app.getAppPath(), "app", "bridge.js"),
         contextIsolation: true,
         nodeIntegration: false,
-        sandbox: false,
+        sandbox: true,
         partition: "persist:main",
         backgroundThrottling: false,
       },
@@ -192,12 +192,9 @@ if (gotTheLock) {
             autoHideMenuBar: true,
             titleBarStyle: "default",
             webPreferences: {
-              preload: IS_DEV
-                ? path.resolve(app.getAppPath(), "bridge.js")
-                : path.resolve(app.getAppPath(), "app", "bridge.js"),
               contextIsolation: true,
               nodeIntegration: false,
-              sandbox: false,
+              sandbox: true,
               partition: "persist:main",
             },
           },
