@@ -4,6 +4,8 @@ import {
   Display,
   Event as ElectronEvent,
   ipcMain,
+  IpcMainEvent,
+  IpcMainInvokeEvent,
   powerMonitor,
   screen,
   shell,
@@ -12,7 +14,14 @@ import { BrowserWindow } from "electron/main";
 import path from "path";
 import process from "process";
 import { checkForUpdate, setUpdateWindow } from "./helpers/autoUpdate";
-import { IS_DEV, IS_LINUX, IS_MAC, RESOURCES_PATH } from "./helpers/constants";
+import {
+  IS_DEV,
+  IS_LINUX,
+  IS_MAC,
+  RECENT_CONVERSATION_TRAY_COUNT,
+  RESOURCES_PATH,
+} from "./helpers/constants";
+import { PreloadSettings } from "./helpers/constants_shared";
 import { MenuManager } from "./helpers/menuManager";
 import {
   flushSettings,
@@ -26,6 +35,61 @@ import { popupContextMenu } from "./menu/contextMenu";
 import fs from "fs";
 
 const BOUNDS_SAVE_DEBOUNCE_MS = 250;
+const MAX_AVATAR_DATA_URL_LENGTH = 256 * 1024;
+const MAX_CONVERSATION_TEXT_LENGTH = 256;
+
+function sanitizeConversations(data: unknown): Conversation[] | null {
+  if (!Array.isArray(data)) {
+    return null;
+  }
+
+  const sanitized: Conversation[] = [];
+  for (const item of data.slice(0, RECENT_CONVERSATION_TRAY_COUNT)) {
+    if (typeof item !== "object" || item === null || Array.isArray(item)) {
+      continue;
+    }
+
+    const record = item as Record<string, unknown>;
+    if (
+      typeof record.i !== "number" ||
+      !Number.isInteger(record.i) ||
+      record.i < 0 ||
+      record.i >= RECENT_CONVERSATION_TRAY_COUNT
+    ) {
+      continue;
+    }
+
+    const name =
+      typeof record.name === "string"
+        ? record.name.slice(0, MAX_CONVERSATION_TEXT_LENGTH)
+        : record.name === null
+          ? null
+          : undefined;
+
+    const recentMessage =
+      typeof record.recentMessage === "string"
+        ? record.recentMessage.slice(0, MAX_CONVERSATION_TEXT_LENGTH)
+        : record.recentMessage === null
+          ? null
+          : undefined;
+
+    const image =
+      typeof record.image === "string" &&
+      record.image.startsWith("data:image/") &&
+      record.image.length <= MAX_AVATAR_DATA_URL_LENGTH
+        ? record.image
+        : undefined;
+
+    sanitized.push({
+      i: record.i,
+      name,
+      recentMessage,
+      image,
+    });
+  }
+
+  return sanitized;
+}
 
 function getIntersection(
   a: { x: number; y: number; width: number; height: number },
@@ -177,6 +241,23 @@ if (!gotTheLock) {
     }, BOUNDS_SAVE_DEBOUNCE_MS);
   };
 
+  const isMainWindowSender = (
+    event: IpcMainEvent | IpcMainInvokeEvent
+  ): boolean => {
+    return Boolean(
+      mainWindow &&
+      !mainWindow.isDestroyed() &&
+      event.sender === mainWindow.webContents
+    );
+  };
+
+  const getPreloadSettings = (): PreloadSettings => ({
+    hideNotificationContentEnabled: settings.get(
+      "hideNotificationContentEnabled"
+    ),
+    trayEnabled: settings.get("trayEnabled"),
+  });
+
   app.on("second-instance", () => {
     if (mainWindow) {
       if (!mainWindow.isVisible()) {
@@ -269,6 +350,14 @@ if (!gotTheLock) {
         mainWindow.webContents.session.setSpellCheckerEnabled(enabled);
       }
     });
+
+    const pushPreloadSettings = (): void => {
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.send("settings-updated", getPreloadSettings());
+      }
+    };
+    settings.onChange("hideNotificationContentEnabled", pushPreloadSettings);
+    settings.onChange("trayEnabled", pushPreloadSettings);
 
     const shouldExitOnMainWindowClosed = () => {
       if (IS_MAC) {
@@ -451,11 +540,19 @@ if (!gotTheLock) {
     });
   });
 
-  ipcMain.on("should-hide-notification-content", (event) => {
-    event.returnValue = settings.get("hideNotificationContentEnabled");
+  let cachedIconBase64: string | null = null;
+
+  ipcMain.handle("get-preload-settings", (event): PreloadSettings => {
+    if (!isMainWindowSender(event)) {
+      throw new Error("Unauthorized IPC sender");
+    }
+    return getPreloadSettings();
   });
 
-  ipcMain.on("show-main-window", () => {
+  ipcMain.on("show-main-window", (event) => {
+    if (!isMainWindowSender(event)) {
+      return;
+    }
     mainWindow.show();
     mainWindow.focus();
 
@@ -464,7 +561,10 @@ if (!gotTheLock) {
     }
   });
 
-  ipcMain.on("flash-main-window-if-not-focused", () => {
+  ipcMain.on("flash-main-window-if-not-focused", (event) => {
+    if (!isMainWindowSender(event)) {
+      return;
+    }
     if (!mainWindow.isFocused() && settings.get("taskbarFlashEnabled")) {
       mainWindow.flashFrame(true);
 
@@ -474,19 +574,34 @@ if (!gotTheLock) {
     }
   });
 
-  ipcMain.on("set-unread-status", (_event, unreadStatus: boolean) => {
+  ipcMain.on("set-unread-status", (event, unreadStatus: unknown) => {
+    if (!isMainWindowSender(event) || typeof unreadStatus !== "boolean") {
+      return;
+    }
     trayManager.setUnread(unreadStatus);
   });
 
-  ipcMain.on("set-recent-conversations", (_event, data: Conversation[]) => {
-    trayManager.setRecentConversations(data);
+  ipcMain.on("set-recent-conversations", (event, data: unknown) => {
+    if (!isMainWindowSender(event)) {
+      return;
+    }
+    const sanitized = sanitizeConversations(data);
+    if (sanitized === null) {
+      return;
+    }
+    trayManager.setRecentConversations(sanitized);
   });
 
-  ipcMain.handle("get-icon", () => {
-    const bitmap = fs.readFileSync(
-      path.resolve(RESOURCES_PATH, "icons", "64x64.png")
-    );
-
-    return Buffer.from(bitmap).toString("base64");
+  ipcMain.handle("get-icon", (event): string => {
+    if (!isMainWindowSender(event)) {
+      throw new Error("Unauthorized IPC sender");
+    }
+    if (cachedIconBase64 === null) {
+      const bitmap = fs.readFileSync(
+        path.resolve(RESOURCES_PATH, "icons", "64x64.png")
+      );
+      cachedIconBase64 = bitmap.toString("base64");
+    }
+    return cachedIconBase64;
   });
 }
