@@ -449,19 +449,16 @@ if (!gotTheLock) {
       return { action: "deny" };
     });
 
-    mainWindow.webContents.on(
-      "did-redirect-navigation",
-      (_event, url, isInPlace, isMainFrame) => {
-        console.log("did-redirect-navigation", {
-          url,
-          isInPlace,
-          isMainFrame,
-        });
-      }
-    );
+    mainWindow.webContents.on("did-redirect-navigation", (details) => {
+      console.log("did-redirect-navigation", {
+        url: details.url,
+        isSameDocument: details.isSameDocument,
+        isMainFrame: details.isMainFrame,
+      });
+    });
 
-    mainWindow.webContents.on("console-message", (_event, level, message) => {
-      console.log("renderer console:", level, message);
+    mainWindow.webContents.on("console-message", (details) => {
+      console.log("renderer console:", details.level, details.message);
     });
 
     mainWindow.webContents.on("context-menu", popupContextMenu);

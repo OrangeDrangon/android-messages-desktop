@@ -38,7 +38,7 @@
   },
   "devDependencies": {
     "@types/node": "25.9.9",
-    "electron": "41.10.7",
+    "electron": "45.6.0",
     "electron-builder": "26.15.3",
     "esbuild": "0.28.2",
     "oxfmt": "0.81.0",
