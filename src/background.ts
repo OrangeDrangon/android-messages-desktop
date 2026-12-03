@@ -26,6 +26,7 @@ import {
 } from "./helpers/constants";
 import { PreloadSettings } from "./helpers/constants_shared";
 import { attachCustomCss, CustomCssHandle } from "./helpers/customCss";
+import { hideMacDock, showMacDock } from "./helpers/macDock";
 import { MenuManager } from "./helpers/menuManager";
 import {
   flushSettings,
@@ -264,7 +265,11 @@ if (!gotTheLock) {
   });
 
   app.on("second-instance", () => {
-    if (mainWindow) {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      showMacDock();
+      if (mainWindow.isMinimized()) {
+        mainWindow.restore();
+      }
       if (!mainWindow.isVisible()) {
         mainWindow.show();
       }
@@ -274,7 +279,8 @@ if (!gotTheLock) {
 
   if (IS_MAC) {
     app.on("activate", () => {
-      if (mainWindow) {
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        showMacDock();
         mainWindow.show();
         mainWindow.focus();
         app.dock?.setBadge("");
@@ -337,7 +343,18 @@ if (!gotTheLock) {
       checkForUpdate(false);
     }
 
-    if (!(settings.get("trayEnabled") && settings.get("startInTrayEnabled"))) {
+    trayManager.startIfEnabled();
+    settings.onChange("showIconsInRecentConversationTrayEnabled", () =>
+      trayManager.refreshTrayMenu()
+    );
+
+    mainWindow.on("show", () => {
+      showMacDock();
+    });
+
+    if (settings.get("trayEnabled") && settings.get("startInTrayEnabled")) {
+      hideMacDock();
+    } else {
       mainWindow.show();
     }
 
@@ -347,11 +364,6 @@ if (!gotTheLock) {
     void mainWindow.loadURL(MESSAGES_URL).catch((err) => {
       console.log("Initial loadURL failed:", err);
     });
-
-    trayManager.startIfEnabled();
-    settings.onChange("showIconsInRecentConversationTrayEnabled", () =>
-      trayManager.refreshTrayMenu()
-    );
 
     // Apply the spell-check preference on launch and whenever it is toggled.
     mainWindow.webContents.session.setSpellCheckerEnabled(
@@ -396,8 +408,8 @@ if (!gotTheLock) {
         mainWindow.hide();
         trayManager?.showMinimizeToTrayWarning();
 
-        if (IS_MAC) {
-          app.dock?.hide();
+        if (settings.get("trayEnabled")) {
+          hideMacDock();
         }
       } else {
         app.quit();
@@ -482,6 +494,7 @@ if (!gotTheLock) {
     if (!isMainWindowSender(event)) {
       return;
     }
+    showMacDock();
     mainWindow.show();
     mainWindow.focus();
 
