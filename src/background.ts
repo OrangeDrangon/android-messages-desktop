@@ -12,7 +12,11 @@ import process from "process";
 import { checkForUpdate, setUpdateWindow } from "./helpers/autoUpdate";
 import { IS_DEV, IS_LINUX, IS_MAC, RESOURCES_PATH } from "./helpers/constants";
 import { MenuManager } from "./helpers/menuManager";
-import { setSettingsFlushEnabled, settings } from "./helpers/settings";
+import {
+  initSettings,
+  setSettingsFlushEnabled,
+  settings,
+} from "./helpers/settings";
 import { Conversation, TrayManager } from "./helpers/trayManager";
 import { popupContextMenu } from "./menu/contextMenu";
 import fs from "fs";
@@ -77,6 +81,8 @@ if (gotTheLock) {
   app.on("ready", () => app.setAppUserModelId("pw.kmr.amd"));
 
   app.on("ready", () => {
+    initSettings();
+
     trayManager = new TrayManager();
 
     new MenuManager();
