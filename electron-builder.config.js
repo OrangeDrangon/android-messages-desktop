@@ -34,6 +34,12 @@ export default {
   mac: {
     category: "public.app-category.social-networking",
     target: { target: "default", arch: "universal" },
+    // Ad-hoc sign macOS releases when no Apple Developer certificate is
+    // configured so notifications work under Electron 42+'s UNNotification API.
+    identity: "-",
+    hardenedRuntime: false,
+    timestamp: "none",
+    notarize: false,
   },
   portable: {
     artifactName: "${productName}-v${version}-${os}-${arch}.portable.${ext}",
