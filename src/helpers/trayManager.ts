@@ -21,6 +21,7 @@ import {
 import { settings } from "./settings";
 import { separator } from "../menu/items/separator";
 import { getMainWindow } from "./getMainWindow";
+import { showMacDock } from "./macDock";
 
 function uuidv5(name: string, namespace: string): string {
   const nsHex = namespace.replace(/-/g, "");
@@ -132,8 +133,13 @@ export class TrayManager {
           sublabel: recentMessage || undefined,
           icon,
           click: () => {
-            getMainWindow()?.show();
-            getMainWindow()?.webContents.send("focus-conversation", i);
+            const mainWindow = getMainWindow();
+            if (mainWindow && !mainWindow.isDestroyed()) {
+              showMacDock();
+              mainWindow.show();
+              mainWindow.focus();
+              mainWindow.webContents.send("focus-conversation", i);
+            }
           },
         };
       });
@@ -176,12 +182,14 @@ export class TrayManager {
 
   private handleTrayClick() {
     const mainWindow = getMainWindow();
-    if (!mainWindow) return;
+    if (!mainWindow || mainWindow.isDestroyed()) return;
 
     if (mainWindow.isVisible()) {
       mainWindow.hide();
     } else {
+      showMacDock();
       mainWindow.show();
+      mainWindow.focus();
     }
   }
 
@@ -218,9 +226,10 @@ export class TrayManager {
       this.refreshTrayMenu();
     } else {
       this.destroy();
+      showMacDock();
       const mainWindow = getMainWindow();
-      if (!mainWindow?.isVisible()) {
-        mainWindow?.show();
+      if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.isVisible()) {
+        mainWindow.show();
       }
     }
 
