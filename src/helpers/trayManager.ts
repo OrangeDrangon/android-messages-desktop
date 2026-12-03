@@ -4,6 +4,7 @@ import {
   Menu,
   MenuItemConstructorOptions,
   nativeImage,
+  NativeImage,
   Tray,
 } from "electron";
 import path from "path";
@@ -106,12 +107,25 @@ export class TrayManager {
     const showIcons = settings.get("showIconsInRecentConversationTrayEnabled");
     const conversationMenuItems: MenuItemConstructorOptions[] =
       this.recentConversations.map(({ name, image, recentMessage, i }) => {
-        const icon =
-          image != null && image != INITIAL_ICON_IMAGE && showIcons
-            ? nativeImage
-                .createFromDataURL(image)
-                .resize({ width: TRAY_AVATAR_SIZE, height: TRAY_AVATAR_SIZE })
-            : undefined;
+        let icon: NativeImage | undefined;
+        if (
+          showIcons &&
+          typeof image === "string" &&
+          image.startsWith("data:image/") &&
+          image !== INITIAL_ICON_IMAGE
+        ) {
+          try {
+            const parsed = nativeImage.createFromDataURL(image);
+            if (!parsed.isEmpty()) {
+              icon = parsed.resize({
+                width: TRAY_AVATAR_SIZE,
+                height: TRAY_AVATAR_SIZE,
+              });
+            }
+          } catch {
+            icon = undefined;
+          }
+        }
 
         return {
           label: name || "Name not Found",
