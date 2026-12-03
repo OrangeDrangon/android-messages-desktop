@@ -233,9 +233,7 @@ if (!gotTheLock) {
         : undefined,
       titleBarStyle: IS_MAC ? "hiddenInset" : "default",
       webPreferences: {
-        preload: IS_DEV
-          ? path.resolve(app.getAppPath(), "bridge.js")
-          : path.resolve(app.getAppPath(), "app", "bridge.js"),
+        preload: path.join(__dirname, "bridge.js"),
         contextIsolation: true,
         nodeIntegration: false,
         sandbox: true,
