@@ -20,7 +20,7 @@ export default {
   ],
   // Use the static Type-2 AppImage runtime to avoid requiring legacy libfuse2.
   toolsets: {
-    appimage: "latest",
+    appimage: "1.0.3",
   },
   linux: {
     target: ["AppImage", "deb", "pacman", "rpm", "freebsd", "zip"],
