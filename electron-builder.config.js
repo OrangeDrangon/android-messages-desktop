@@ -18,6 +18,10 @@ export default {
       releaseType: "draft",
     },
   ],
+  // Use the static Type-2 AppImage runtime to avoid requiring legacy libfuse2.
+  toolsets: {
+    appimage: "1.0.3",
+  },
   linux: {
     target: ["AppImage", "deb", "pacman", "rpm", "freebsd", "zip"],
     executableName: "AndroidMessages",
