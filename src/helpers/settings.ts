@@ -1,20 +1,16 @@
-import { BehaviorSubject, skip } from "rxjs";
-import jetpack from "fs-jetpack";
+import fs from "node:fs";
+import path from "node:path";
 import { SETTINGS_FILE } from "./constants";
 
-// base types in json
-type primative = null | boolean | number | string;
-// expression of json arrays
-type jsonArr = validJson[];
-// recursive interface with all valid expressions of json inside of an object
-interface json {
-  [key: string]: json | primative | jsonArr;
+export interface WindowSize {
+  width: number;
+  height: number;
 }
 
-// a complete expression of json including root arrays, primatives, and objects
-type validJson = primative | jsonArr | json;
-
-export type Setting<T extends validJson> = BehaviorSubject<T>;
+export interface WindowPosition {
+  x: number;
+  y: number;
+}
 
 export interface JsonSettings {
   trayEnabled: boolean;
@@ -32,22 +28,13 @@ export interface JsonSettings {
   spellCheckEnabled: boolean;
 }
 
-// wraps json settings in the setting type for export
-export type Settings = {
-  [P in keyof JsonSettings]: Setting<JsonSettings[P]>;
-};
+export type SettingKey = keyof JsonSettings;
+export type SettingChangeListener<K extends SettingKey> = (
+  value: JsonSettings[K]
+) => void;
 
-type WindowSize = {
-  width: number;
-  height: number;
-};
+const WRITE_DEBOUNCE_MS = 200;
 
-type WindowPosition = {
-  x: number;
-  y: number;
-};
-
-// default settings for the app
 const defaultSettings: JsonSettings = {
   trayEnabled: false,
   hideNotificationContentEnabled: false,
@@ -64,204 +51,286 @@ const defaultSettings: JsonSettings = {
   spellCheckEnabled: true,
 };
 
-function isPlainObject(value: unknown): value is Record<string, unknown> {
+function cloneDefaults(): JsonSettings {
+  return {
+    ...defaultSettings,
+    savedWindowSize: { ...defaultSettings.savedWindowSize },
+    savedWindowPosition: null,
+  };
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function parseBoolean(value: unknown): boolean | undefined {
-  return typeof value === "boolean" ? value : undefined;
+function isFiniteNumber(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value);
 }
 
-function parseWindowSize(value: unknown): WindowSize | undefined {
+function validateBoolean(value: unknown, fallback: boolean): boolean {
+  return typeof value === "boolean" ? value : fallback;
+}
+
+function validateWindowSize(value: unknown, fallback: WindowSize): WindowSize {
   if (
-    isPlainObject(value) &&
-    typeof value.width === "number" &&
-    Number.isFinite(value.width) &&
+    isRecord(value) &&
+    isFiniteNumber(value.width) &&
     value.width > 0 &&
-    typeof value.height === "number" &&
-    Number.isFinite(value.height) &&
+    isFiniteNumber(value.height) &&
     value.height > 0
   ) {
     return { width: value.width, height: value.height };
   }
-  return undefined;
+  return { ...fallback };
 }
 
-function parseWindowPosition(
-  value: unknown
-): WindowPosition | null | undefined {
+function validateWindowPosition(
+  value: unknown,
+  fallback: WindowPosition | null
+): WindowPosition | null {
   if (value === null) {
     return null;
   }
-  if (
-    isPlainObject(value) &&
-    typeof value.x === "number" &&
-    Number.isFinite(value.x) &&
-    typeof value.y === "number" &&
-    Number.isFinite(value.y)
-  ) {
+  if (isRecord(value) && isFiniteNumber(value.x) && isFiniteNumber(value.y)) {
     return { x: value.x, y: value.y };
   }
-  return undefined;
+  return fallback ? { ...fallback } : null;
 }
 
-type SettingValidators = {
-  [K in keyof JsonSettings]: (value: unknown) => JsonSettings[K] | undefined;
-};
+function validateSettings(raw: unknown): JsonSettings {
+  if (!isRecord(raw)) {
+    return cloneDefaults();
+  }
 
-const settingValidators: SettingValidators = {
-  trayEnabled: parseBoolean,
-  hideNotificationContentEnabled: parseBoolean,
-  startInTrayEnabled: parseBoolean,
-  autoHideMenuEnabled: parseBoolean,
-  seenMinimizeToTrayWarning: parseBoolean,
-  savedWindowSize: parseWindowSize,
-  savedWindowPosition: parseWindowPosition,
-  checkForUpdateOnLaunchEnabled: parseBoolean,
-  monochromeIconEnabled: parseBoolean,
-  showIconsInRecentConversationTrayEnabled: parseBoolean,
-  taskbarFlashEnabled: parseBoolean,
-  trayIconRedDotEnabled: parseBoolean,
-  spellCheckEnabled: parseBoolean,
-};
-
-export const settings: Settings = {
-  trayEnabled: new BehaviorSubject<boolean>(defaultSettings.trayEnabled),
-  hideNotificationContentEnabled: new BehaviorSubject<boolean>(
-    defaultSettings.hideNotificationContentEnabled
-  ),
-  startInTrayEnabled: new BehaviorSubject<boolean>(
-    defaultSettings.startInTrayEnabled
-  ),
-  autoHideMenuEnabled: new BehaviorSubject<boolean>(
-    defaultSettings.autoHideMenuEnabled
-  ),
-  seenMinimizeToTrayWarning: new BehaviorSubject<boolean>(
-    defaultSettings.seenMinimizeToTrayWarning
-  ),
-  savedWindowSize: new BehaviorSubject<WindowSize>({
-    ...defaultSettings.savedWindowSize,
-  }),
-  savedWindowPosition: new BehaviorSubject<WindowPosition | null>(
-    defaultSettings.savedWindowPosition
-  ),
-  checkForUpdateOnLaunchEnabled: new BehaviorSubject<boolean>(
-    defaultSettings.checkForUpdateOnLaunchEnabled
-  ),
-  monochromeIconEnabled: new BehaviorSubject<boolean>(
-    defaultSettings.monochromeIconEnabled
-  ),
-  showIconsInRecentConversationTrayEnabled: new BehaviorSubject<boolean>(
-    defaultSettings.showIconsInRecentConversationTrayEnabled
-  ),
-  taskbarFlashEnabled: new BehaviorSubject<boolean>(
-    defaultSettings.taskbarFlashEnabled
-  ),
-  trayIconRedDotEnabled: new BehaviorSubject<boolean>(
-    defaultSettings.trayIconRedDotEnabled
-  ),
-  spellCheckEnabled: new BehaviorSubject<boolean>(
-    defaultSettings.spellCheckEnabled
-  ),
-};
-
-let settingsFlushEnabled = false;
-let settingsInitialized = false;
-
-export const setSettingsFlushEnabled = (val: boolean) => {
-  settingsFlushEnabled = val;
-};
-
-function serializeSettings(): JsonSettings {
   return {
-    trayEnabled: settings.trayEnabled.value,
-    hideNotificationContentEnabled:
-      settings.hideNotificationContentEnabled.value,
-    startInTrayEnabled: settings.startInTrayEnabled.value,
-    autoHideMenuEnabled: settings.autoHideMenuEnabled.value,
-    seenMinimizeToTrayWarning: settings.seenMinimizeToTrayWarning.value,
-    savedWindowSize: settings.savedWindowSize.value,
-    savedWindowPosition: settings.savedWindowPosition.value,
-    checkForUpdateOnLaunchEnabled: settings.checkForUpdateOnLaunchEnabled.value,
-    monochromeIconEnabled: settings.monochromeIconEnabled.value,
-    showIconsInRecentConversationTrayEnabled:
-      settings.showIconsInRecentConversationTrayEnabled.value,
-    taskbarFlashEnabled: settings.taskbarFlashEnabled.value,
-    trayIconRedDotEnabled: settings.trayIconRedDotEnabled.value,
-    spellCheckEnabled: settings.spellCheckEnabled.value,
+    trayEnabled: validateBoolean(raw.trayEnabled, defaultSettings.trayEnabled),
+    hideNotificationContentEnabled: validateBoolean(
+      raw.hideNotificationContentEnabled,
+      defaultSettings.hideNotificationContentEnabled
+    ),
+    startInTrayEnabled: validateBoolean(
+      raw.startInTrayEnabled,
+      defaultSettings.startInTrayEnabled
+    ),
+    autoHideMenuEnabled: validateBoolean(
+      raw.autoHideMenuEnabled,
+      defaultSettings.autoHideMenuEnabled
+    ),
+    seenMinimizeToTrayWarning: validateBoolean(
+      raw.seenMinimizeToTrayWarning,
+      defaultSettings.seenMinimizeToTrayWarning
+    ),
+    savedWindowSize: validateWindowSize(
+      raw.savedWindowSize,
+      defaultSettings.savedWindowSize
+    ),
+    savedWindowPosition: validateWindowPosition(
+      raw.savedWindowPosition,
+      defaultSettings.savedWindowPosition
+    ),
+    checkForUpdateOnLaunchEnabled: validateBoolean(
+      raw.checkForUpdateOnLaunchEnabled,
+      defaultSettings.checkForUpdateOnLaunchEnabled
+    ),
+    monochromeIconEnabled: validateBoolean(
+      raw.monochromeIconEnabled,
+      defaultSettings.monochromeIconEnabled
+    ),
+    showIconsInRecentConversationTrayEnabled: validateBoolean(
+      raw.showIconsInRecentConversationTrayEnabled,
+      defaultSettings.showIconsInRecentConversationTrayEnabled
+    ),
+    taskbarFlashEnabled: validateBoolean(
+      raw.taskbarFlashEnabled,
+      defaultSettings.taskbarFlashEnabled
+    ),
+    trayIconRedDotEnabled: validateBoolean(
+      raw.trayIconRedDotEnabled,
+      defaultSettings.trayIconRedDotEnabled
+    ),
+    spellCheckEnabled: validateBoolean(
+      raw.spellCheckEnabled,
+      defaultSettings.spellCheckEnabled
+    ),
   };
 }
 
-function writeSettingsFile(data: JsonSettings): void {
-  try {
-    jetpack.write(SETTINGS_FILE(), data, { atomic: true });
-  } catch (err) {
-    console.error("Failed to write settings file:", err);
+function cloneValue<T>(value: T): T {
+  if (typeof value === "object" && value !== null) {
+    return { ...value };
   }
+  return value;
 }
 
-function applySetting<K extends keyof JsonSettings>(
-  key: K,
-  raw: Record<string, unknown>
-): void {
-  if (!Object.prototype.hasOwnProperty.call(raw, key)) {
-    return;
+function valuesEqual<K extends SettingKey>(
+  a: JsonSettings[K],
+  b: JsonSettings[K]
+): boolean {
+  if (Object.is(a, b)) {
+    return true;
   }
-  const validated = settingValidators[key](raw[key]);
-  if (validated !== undefined) {
-    settings[key].next(validated);
-  } else {
-    console.warn(
-      `Invalid value for setting "${key}" in settings file, using default.`
-    );
+  if (isRecord(a) && isRecord(b)) {
+    const aEntries = Object.entries(a);
+    if (aEntries.length !== Object.keys(b).length) {
+      return false;
+    }
+    return aEntries.every(([k, v]) => Object.is(v, b[k]));
   }
+  return false;
 }
 
-export function initSettings(): void {
-  if (settingsInitialized) {
-    return;
-  }
-  settingsInitialized = true;
-  settingsFlushEnabled = false;
+export class SettingsStore {
+  private data: JsonSettings = cloneDefaults();
+  private initialized = false;
+  private dirty = false;
+  private writeTimer: ReturnType<typeof setTimeout> | null = null;
+  private tmpCounter = 0;
+  private readonly listeners = new Map<
+    SettingKey,
+    Set<(value: unknown) => void>
+  >();
 
-  const settingsFile = SETTINGS_FILE();
-  let raw: unknown;
-  let readFailed = false;
+  public init(): void {
+    if (this.initialized) {
+      return;
+    }
 
-  try {
-    raw = jetpack.read(settingsFile, "json");
-  } catch (err) {
-    readFailed = true;
-    console.warn(
-      `Failed to read settings file (${settingsFile}), using defaults:`,
-      err
-    );
-  }
+    const filePath = SETTINGS_FILE();
+    let fileMissing = false;
 
-  if (!readFailed) {
-    if (raw === undefined) {
-      writeSettingsFile(serializeSettings());
-    } else if (isPlainObject(raw)) {
-      for (const key of Object.keys(defaultSettings) as Array<
-        keyof JsonSettings
-      >) {
-        applySetting(key, raw);
+    try {
+      const rawContent = fs.readFileSync(filePath, "utf8");
+      const parsed: unknown = JSON.parse(rawContent);
+      this.data = validateSettings(parsed);
+    } catch (err) {
+      const code = (err as NodeJS.ErrnoException | null)?.code;
+      if (code === "ENOENT") {
+        fileMissing = true;
+        this.data = cloneDefaults();
+      } else {
+        console.error("Failed to read or parse settings file:", err);
+        this.data = cloneDefaults();
       }
-    } else {
-      console.warn(
-        `Settings file (${settingsFile}) does not contain a JSON object, using defaults.`
+    }
+
+    this.initialized = true;
+    this.dirty = false;
+
+    if (fileMissing) {
+      this.dirty = true;
+      this.writeToDisk();
+    }
+  }
+
+  public get<K extends SettingKey>(key: K): JsonSettings[K] {
+    this.assertInitialized();
+    return cloneValue(this.data[key]);
+  }
+
+  public set<K extends SettingKey>(key: K, value: JsonSettings[K]): void {
+    this.assertInitialized();
+
+    if (valuesEqual(this.data[key], value)) {
+      return;
+    }
+
+    const stored = cloneValue(value);
+    this.data[key] = stored;
+    this.dirty = true;
+    this.scheduleWrite();
+
+    const keyListeners = this.listeners.get(key);
+    if (keyListeners) {
+      for (const listener of Array.from(keyListeners)) {
+        listener(cloneValue(stored));
+      }
+    }
+  }
+
+  public onChange<K extends SettingKey>(
+    key: K,
+    listener: SettingChangeListener<K>
+  ): () => void {
+    let keyListeners = this.listeners.get(key);
+    if (!keyListeners) {
+      keyListeners = new Set();
+      this.listeners.set(key, keyListeners);
+    }
+
+    const wrapped = listener as (value: unknown) => void;
+    keyListeners.add(wrapped);
+
+    return () => {
+      keyListeners?.delete(wrapped);
+      if (
+        keyListeners?.size === 0 &&
+        this.listeners.get(key) === keyListeners
+      ) {
+        this.listeners.delete(key);
+      }
+    };
+  }
+
+  public flush(): void {
+    if (this.writeTimer !== null) {
+      clearTimeout(this.writeTimer);
+      this.writeTimer = null;
+    }
+
+    if (!this.initialized || !this.dirty) {
+      return;
+    }
+
+    this.writeToDisk();
+  }
+
+  private assertInitialized(): void {
+    if (!this.initialized) {
+      throw new Error(
+        "SettingsStore accessed before initSettings() was called"
       );
     }
   }
 
-  settingsFlushEnabled = true;
+  private scheduleWrite(): void {
+    if (this.writeTimer !== null) {
+      clearTimeout(this.writeTimer);
+    }
+    this.writeTimer = setTimeout(() => {
+      this.writeTimer = null;
+      this.flush();
+    }, WRITE_DEBOUNCE_MS);
+  }
+
+  private writeToDisk(): void {
+    const filePath = SETTINGS_FILE();
+    const dir = path.dirname(filePath);
+    const tmpPath = `${filePath}.${process.pid}.${Date.now()}.${++this.tmpCounter}.tmp`;
+
+    try {
+      fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(tmpPath, JSON.stringify(this.data, null, 2), "utf8");
+      fs.renameSync(tmpPath, filePath);
+      this.dirty = false;
+    } catch (err) {
+      console.error("Failed to write settings file:", err);
+      try {
+        if (fs.existsSync(tmpPath)) {
+          fs.unlinkSync(tmpPath);
+        }
+      } catch {
+        // Ignore temp file cleanup errors
+      }
+    }
+  }
 }
 
-// Subscribe to setting updates after the initial value so startup does not flush.
-for (const key of Object.keys(settings) as Array<keyof Settings>) {
-  (settings[key] as BehaviorSubject<unknown>).pipe(skip(1)).subscribe(() => {
-    if (settingsFlushEnabled) {
-      writeSettingsFile(serializeSettings());
-    }
-  });
+export const settings = new SettingsStore();
+
+export function initSettings(): void {
+  settings.init();
+}
+
+export function flushSettings(): void {
+  settings.flush();
 }

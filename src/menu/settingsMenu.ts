@@ -3,21 +3,9 @@ import { IS_MAC } from "../helpers/constants";
 import { settings } from "../helpers/settings";
 import { separator } from "./items/separator";
 
-// bring the settings into scope
-const {
-  autoHideMenuEnabled,
-  trayEnabled,
-  startInTrayEnabled,
-  hideNotificationContentEnabled,
-  checkForUpdateOnLaunchEnabled,
-  monochromeIconEnabled,
-  showIconsInRecentConversationTrayEnabled,
-  trayIconRedDotEnabled,
-  taskbarFlashEnabled,
-  spellCheckEnabled,
-} = settings;
-
 export function createSettingsMenu(): MenuItemConstructorOptions {
+  const trayEnabled = settings.get("trayEnabled");
+
   return {
     label: IS_MAC ? "&Preferences" : "&Settings",
     submenu: [
@@ -28,11 +16,11 @@ export function createSettingsMenu(): MenuItemConstructorOptions {
         id: "autoHideMenuBarMenuItem",
         label: "Auto Hide Menu Bar",
         type: "checkbox",
-        checked: autoHideMenuEnabled.value,
+        checked: settings.get("autoHideMenuEnabled"),
         click: (item: MenuItem, window?: BaseWindow): void => {
-          autoHideMenuEnabled.next(item.checked);
-          window?.setMenuBarVisibility(!autoHideMenuEnabled.value);
-          window?.setAutoHideMenuBar(autoHideMenuEnabled.value);
+          settings.set("autoHideMenuEnabled", item.checked);
+          window?.setMenuBarVisibility(!item.checked);
+          window?.setAutoHideMenuBar(item.checked);
         },
       },
       {
@@ -43,72 +31,91 @@ export function createSettingsMenu(): MenuItemConstructorOptions {
         id: "enableTrayIconMenuItem",
         label: IS_MAC ? "Enable Menu Bar Icon" : "Enable Tray Icon",
         type: "checkbox",
-        checked: trayEnabled.value,
-        click: async (item: MenuItem): Promise<void> =>
-          trayEnabled.next(item.checked),
+        checked: trayEnabled,
+        click: (item: MenuItem): void => {
+          settings.set("trayEnabled", item.checked);
+        },
       },
       {
         id: "startInTrayMenuItem",
         label: IS_MAC ? "Start Hidden" : "Start In Tray",
         type: "checkbox",
-        checked: startInTrayEnabled.value,
-        enabled: trayEnabled.value,
-        click: (item: MenuItem): void => startInTrayEnabled.next(item.checked),
+        checked: settings.get("startInTrayEnabled"),
+        enabled: trayEnabled,
+        click: (item: MenuItem): void => {
+          settings.set("startInTrayEnabled", item.checked);
+        },
       },
       {
         id: "monochromeIconEnabledMenuItem",
         label: "Use Monochrome Tray Icon",
         type: "checkbox",
-        checked: monochromeIconEnabled.value,
-        enabled: trayEnabled.value,
-        click: (item) => monochromeIconEnabled.next(item.checked),
+        checked: settings.get("monochromeIconEnabled"),
+        enabled: trayEnabled,
+        click: (item: MenuItem): void => {
+          settings.set("monochromeIconEnabled", item.checked);
+        },
       },
       {
         id: "showIconsInRecentConversationTrayEnabledMenuItem",
         label: "Show Icons in Tray Menu",
         type: "checkbox",
-        checked: showIconsInRecentConversationTrayEnabled.value,
-        enabled: trayEnabled.value,
-        click: (item) =>
-          showIconsInRecentConversationTrayEnabled.next(item.checked),
+        checked: settings.get("showIconsInRecentConversationTrayEnabled"),
+        enabled: trayEnabled,
+        click: (item: MenuItem): void => {
+          settings.set(
+            "showIconsInRecentConversationTrayEnabled",
+            item.checked
+          );
+        },
       },
       {
         id: "trayIconRedDotEnabledMenuItem",
         label: "Show Red Dot for Unread Messages",
         type: "checkbox",
-        checked: trayIconRedDotEnabled.value,
-        enabled: trayEnabled.value,
-        click: (item) => trayIconRedDotEnabled.next(item.checked),
+        checked: settings.get("trayIconRedDotEnabled"),
+        enabled: trayEnabled,
+        click: (item: MenuItem): void => {
+          settings.set("trayIconRedDotEnabled", item.checked);
+        },
       },
       separator,
       {
         id: "hideNotificationContentMenuItem",
         label: "Hide Notification Content",
         type: "checkbox",
-        checked: hideNotificationContentEnabled.value,
-        click: (item) => hideNotificationContentEnabled.next(item.checked),
+        checked: settings.get("hideNotificationContentEnabled"),
+        click: (item: MenuItem): void => {
+          settings.set("hideNotificationContentEnabled", item.checked);
+        },
       },
       {
         id: "taskbarFlashEnabledMenuItem",
         label: "Taskbar Flash on New Message",
         type: "checkbox",
-        checked: taskbarFlashEnabled.value,
-        click: (item) => taskbarFlashEnabled.next(item.checked),
+        checked: settings.get("taskbarFlashEnabled"),
+        click: (item: MenuItem): void => {
+          settings.set("taskbarFlashEnabled", item.checked);
+        },
       },
       {
         id: "spellCheckEnabledMenuItem",
         label: "Enable Spell Checking",
         type: "checkbox",
-        checked: spellCheckEnabled.value,
-        click: (item) => spellCheckEnabled.next(item.checked),
+        checked: settings.get("spellCheckEnabled"),
+        click: (item: MenuItem): void => {
+          settings.set("spellCheckEnabled", item.checked);
+        },
       },
       separator,
       {
         id: "checkForUpdateOnLaunchEnabledMenuItem",
         label: "Check for Update on Launch",
         type: "checkbox",
-        checked: checkForUpdateOnLaunchEnabled.value,
-        click: (item) => checkForUpdateOnLaunchEnabled.next(item.checked),
+        checked: settings.get("checkForUpdateOnLaunchEnabled"),
+        click: (item: MenuItem): void => {
+          settings.set("checkForUpdateOnLaunchEnabled", item.checked);
+        },
       },
     ],
   };

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import {
   app,
   Menu,
@@ -17,18 +18,24 @@ import {
   UUID_NAMESPACE,
 } from "./constants";
 import { settings } from "./settings";
-import { v5 as uuidv5 } from "uuid";
 import { separator } from "../menu/items/separator";
 import { getMainWindow } from "./getMainWindow";
 
-// bring the settings into scoped
-const {
-  trayEnabled,
-  seenMinimizeToTrayWarning,
-  monochromeIconEnabled,
-  showIconsInRecentConversationTrayEnabled,
-  trayIconRedDotEnabled,
-} = settings;
+function uuidv5(name: string, namespace: string): string {
+  const nsHex = namespace.replace(/-/g, "");
+  if (!/^[0-9a-fA-F]{32}$/.test(nsHex)) {
+    throw new TypeError(`Invalid UUID namespace: ${namespace}`);
+  }
+  const nsBytes = Buffer.from(nsHex, "hex");
+  const hash = createHash("sha1")
+    .update(Buffer.concat([nsBytes, Buffer.from(name, "utf8")]))
+    .digest();
+  const bytes = hash.subarray(0, 16);
+  bytes[6] = (bytes[6] & 0x0f) | 0x50;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = bytes.toString("hex");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20, 32)}`;
+}
 
 export interface Conversation {
   name: string | null | undefined;
@@ -38,18 +45,21 @@ export interface Conversation {
 }
 
 export class TrayManager {
-  public enabled = trayEnabled.value;
+  public enabled: boolean;
   private messagesAreUnread = false;
   private recentConversations: Conversation[] = [];
 
   public tray: Tray | null = null;
 
   constructor() {
-    trayEnabled.subscribe((val) => this.handleTrayEnabledToggle(val));
-    monochromeIconEnabled.subscribe(() =>
+    this.enabled = settings.get("trayEnabled");
+    settings.onChange("trayEnabled", (val) =>
+      this.handleTrayEnabledToggle(val)
+    );
+    settings.onChange("monochromeIconEnabled", () =>
       this.tray?.setImage(this.getIconPath())
     );
-    trayIconRedDotEnabled.subscribe(() => {
+    settings.onChange("trayIconRedDotEnabled", () => {
       this.tray?.setImage(this.getIconPath());
     });
   }
@@ -80,7 +90,7 @@ export class TrayManager {
    *
    * Set the unread status of the tray
    *
-   * @param val value to assugn to messagesAreUnread
+   * @param val value to assign to messagesAreUnread
    */
   public setUnread(val: boolean): void {
     this.messagesAreUnread = val;
@@ -93,12 +103,11 @@ export class TrayManager {
   }
 
   public refreshTrayMenu() {
+    const showIcons = settings.get("showIconsInRecentConversationTrayEnabled");
     const conversationMenuItems: MenuItemConstructorOptions[] =
       this.recentConversations.map(({ name, image, recentMessage, i }) => {
         const icon =
-          image != null &&
-          image != INITIAL_ICON_IMAGE &&
-          showIconsInRecentConversationTrayEnabled.value
+          image != null && image != INITIAL_ICON_IMAGE && showIcons
             ? nativeImage
                 .createFromDataURL(image)
                 .resize({ width: TRAY_AVATAR_SIZE, height: TRAY_AVATAR_SIZE })
@@ -132,8 +141,10 @@ export class TrayManager {
       filename = "icon_macTemplate.png";
     } else {
       const unread =
-        this.messagesAreUnread && trayIconRedDotEnabled.value ? "unread_" : "";
-      const mono = monochromeIconEnabled.value ? "_mono" : "";
+        this.messagesAreUnread && settings.get("trayIconRedDotEnabled")
+          ? "unread_"
+          : "";
+      const mono = settings.get("monochromeIconEnabled") ? "_mono" : "";
       filename = `${unread}icon${mono}.png`;
     }
 
@@ -167,14 +178,14 @@ export class TrayManager {
   }
 
   public showMinimizeToTrayWarning(): void {
-    if (IS_WINDOWS && trayEnabled.value) {
-      if (!seenMinimizeToTrayWarning.value && this.tray != null) {
+    if (IS_WINDOWS && settings.get("trayEnabled")) {
+      if (!settings.get("seenMinimizeToTrayWarning") && this.tray != null) {
         this.tray.displayBalloon({
           title: "Android Messages",
           content:
             "Android Messages is still running in the background. To close it, use the File menu or right-click on the tray icon.",
         });
-        seenMinimizeToTrayWarning.next(true);
+        settings.set("seenMinimizeToTrayWarning", true);
       }
     }
   }

@@ -8,18 +8,18 @@ import { viewMenuTemplate } from "./viewMenu";
 import { windowMenuTemplate } from "./windowMenu";
 
 export function createBaseMenuTemplate(): MenuItemConstructorOptions[] {
-  const baseMenuTemplate: MenuItemConstructorOptions[] = [
+  const menus: MenuItemConstructorOptions[] = [
     editMenuTemplate,
     viewMenuTemplate,
     windowMenuTemplate,
   ];
 
   if (IS_MAC) {
-    baseMenuTemplate.unshift(createAppMenuTemplate());
+    menus.unshift(createAppMenuTemplate());
   } else {
-    baseMenuTemplate.unshift(fileMenuTemplate);
-    baseMenuTemplate.push(createSettingsMenu());
+    menus.unshift(fileMenuTemplate);
+    menus.push(createSettingsMenu());
   }
 
-  return baseMenuTemplate;
+  return menus;
 }
