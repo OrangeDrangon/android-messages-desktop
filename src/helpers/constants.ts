@@ -9,7 +9,7 @@ export const IS_MAC = OS_NAME === "darwin";
 export const IS_LINUX = OS_NAME === "linux";
 
 // Environment and paths
-export const IS_DEV = process.env.NODE_ENV == "development";
+export const IS_DEV = !app.isPackaged || process.env.NODE_ENV === "development";
 export const BASE_APP_PATH = path.resolve(__dirname, "..");
 export const RESOURCES_PATH = path.resolve(BASE_APP_PATH, "resources");
 // needs to be a function because app is not initialized yet otherwise?

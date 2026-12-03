@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
+    "types": []
+  },
+  "include": [
+    "src/bridge.ts",
+    "src/preload/**/*.ts",
+    "src/helpers/constants_shared.ts"
+  ]
+}

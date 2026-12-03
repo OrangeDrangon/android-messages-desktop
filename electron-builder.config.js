@@ -3,7 +3,11 @@ export default {
   artifactName: "${productName}-v${version}-${os}-${arch}.${ext}",
   productName: "Android Messages",
   copyright: "Copyright 2026 OrangeDrangon",
-  files: ["app/**/*", "resources/**/*"],
+  files: [
+    "app/**/*.js",
+    "resources/tray/**/*",
+    "resources/icons/{64x64,128x128,512x512}.png",
+  ],
   directories: {
     buildResources: "resources",
     output: "dist",
