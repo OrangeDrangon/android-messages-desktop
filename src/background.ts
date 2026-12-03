@@ -25,6 +25,7 @@ import {
   RESOURCES_PATH,
 } from "./helpers/constants";
 import { PreloadSettings } from "./helpers/constants_shared";
+import { attachCustomCss, CustomCssHandle } from "./helpers/customCss";
 import { MenuManager } from "./helpers/menuManager";
 import {
   flushSettings,
@@ -200,6 +201,7 @@ const GOOGLE_AUTH_HOSTS = new Set([
 
 let mainWindow: BrowserWindow;
 let trayManager: TrayManager;
+let customCssHandle: CustomCssHandle | null = null;
 
 const gotTheLock = app.requestSingleInstanceLock();
 
@@ -284,6 +286,8 @@ if (!gotTheLock) {
     quitViaContext = true;
     clearBoundsSaveTimeout();
     saveWindowBounds();
+    customCssHandle?.dispose();
+    customCssHandle = null;
     flushSettings();
   });
 
@@ -338,6 +342,7 @@ if (!gotTheLock) {
     }
 
     attachConnectionRecovery(mainWindow);
+    customCssHandle = attachCustomCss(mainWindow);
 
     void mainWindow.loadURL(MESSAGES_URL).catch((err) => {
       console.log("Initial loadURL failed:", err);

@@ -26,6 +26,7 @@ export interface JsonSettings {
   taskbarFlashEnabled: boolean;
   trayIconRedDotEnabled: boolean;
   spellCheckEnabled: boolean;
+  customCssEnabled: boolean;
 }
 
 export type SettingKey = keyof JsonSettings;
@@ -49,6 +50,7 @@ const defaultSettings: JsonSettings = {
   taskbarFlashEnabled: true,
   trayIconRedDotEnabled: true,
   spellCheckEnabled: true,
+  customCssEnabled: false,
 };
 
 function cloneDefaults(): JsonSettings {
@@ -151,6 +153,10 @@ function validateSettings(raw: unknown): JsonSettings {
     spellCheckEnabled: validateBoolean(
       raw.spellCheckEnabled,
       defaultSettings.spellCheckEnabled
+    ),
+    customCssEnabled: validateBoolean(
+      raw.customCssEnabled,
+      defaultSettings.customCssEnabled
     ),
   };
 }

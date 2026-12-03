@@ -1,10 +1,8 @@
 import { contextBridge, ipcRenderer, webFrame } from "electron";
 
-import { PreloadSettings } from "./helpers/constants_shared";
+import { MESSAGES_ORIGIN, PreloadSettings } from "./helpers/constants_shared";
 import { IS_MAC } from "./preload/constants_preload";
 import { createMessagesObserverController } from "./preload/observers";
-
-const MESSAGES_ORIGIN = "https://messages.google.com";
 
 declare global {
   interface Window {

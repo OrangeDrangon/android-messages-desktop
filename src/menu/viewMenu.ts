@@ -30,5 +30,11 @@ export const viewMenuTemplate: MenuItemConstructorOptions = {
     {
       role: "zoomOut",
     },
+    {
+      type: "separator",
+    },
+    {
+      role: "toggleDevTools",
+    },
   ],
 };
