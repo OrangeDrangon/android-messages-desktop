@@ -34,12 +34,12 @@
     "dist": "pnpm run build && pnpm run package"
   },
   "dependencies": {
-    "electron-updater": "6.8.9"
+    "electron-updater": "6.8.11"
   },
   "devDependencies": {
-    "@types/node": "25.9.9",
+    "@types/node": "25.9.12",
     "electron": "45.6.0",
-    "electron-builder": "26.15.3",
+    "electron-builder": "26.18.0",
     "esbuild": "0.28.2",
     "oxfmt": "0.81.0",
     "oxlint": "1.96.0",
