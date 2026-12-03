@@ -27,6 +27,20 @@ const {
   spellCheckEnabled,
 } = settings;
 
+const ALLOWED_EXTERNAL_PROTOCOLS = new Set([
+  "https:",
+  "http:",
+  "mailto:",
+  "tel:",
+]);
+
+const GOOGLE_AUTH_HOSTS = new Set([
+  "accounts.google.com",
+  "google.com",
+  "www.google.com",
+  "messages.google.com",
+]);
+
 let mainWindow: BrowserWindow;
 let trayManager: TrayManager;
 
@@ -155,11 +169,17 @@ if (gotTheLock) {
     mainWindow.webContents.setWindowOpenHandler((details) => {
       const url = details.url;
 
+      let parsedUrl: URL;
+      try {
+        parsedUrl = new URL(url);
+      } catch {
+        console.warn("Blocked invalid external URL:", url);
+        return { action: "deny" };
+      }
+
       const isGoogleAuthWindow =
-        url.startsWith("https://accounts.google.com/") ||
-        url.startsWith("https://google.com/") ||
-        url.startsWith("https://www.google.com/") ||
-        url.startsWith("https://messages.google.com/");
+        parsedUrl.protocol === "https:" &&
+        GOOGLE_AUTH_HOSTS.has(parsedUrl.host);
 
       if (isGoogleAuthWindow) {
         return {
@@ -184,7 +204,14 @@ if (gotTheLock) {
         };
       }
 
-      shell.openExternal(url);
+      if (ALLOWED_EXTERNAL_PROTOCOLS.has(parsedUrl.protocol)) {
+        shell.openExternal(url).catch((err) => {
+          console.error("Failed to open external URL:", err);
+        });
+      } else {
+        console.warn("Blocked external URL with disallowed protocol:", url);
+      }
+
       return { action: "deny" };
     });
 
