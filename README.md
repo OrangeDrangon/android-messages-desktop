@@ -32,6 +32,7 @@ Download your build from the [releases](https://github.com/OrangeDrangon/android
 # Portable Mode (Windows)
 
 To run the application in portable mode:
+
 1. Download the Windows `.zip` version from the releases page and extract it to your desired location.
 2. Create an empty file named `portable.txt` in the same folder as the executable.
 3. Launch the app. A `data` folder will be automatically created to store your app data and settings in the same folder as the executable.

@@ -26,9 +26,10 @@ export function createUnreadObserver(): MutationObserver {
   return observer;
 }
 
-export const focusFunctions = new Array(RECENT_CONVERSATION_TRAY_COUNT)
-  .fill(0)
-  .map(() => () => void 1);
+export const focusFunctions = Array.from(
+  { length: RECENT_CONVERSATION_TRAY_COUNT },
+  () => () => void 1
+);
 
 export function recentThreadObserver() {
   const conversations = Array.from(

@@ -15,9 +15,25 @@
   languages.javascript.pnpm.install.enable = true;
 
   git-hooks.hooks = {
-    prettier.enable = true;
-    eslint.enable = true;
-    eslint.settings.binPath = "./node_modules/.bin/eslint";
+    oxlint = {
+      enable = true;
+      settings.binPath = "./node_modules/.bin/oxlint";
+      files = "\\.(ts|tsx|js|mjs|cjs)$";
+      types_or = lib.mkForce [ ];
+    };
+    oxfmt = {
+      enable = true;
+      settings = {
+        binPath = "./node_modules/.bin/oxfmt";
+        mode = "check";
+      };
+      files = "\\.(ts|tsx|js|mjs|cjs|json|md|ya?ml)$";
+      excludes = [
+        "pnpm-lock\\.yaml"
+        "devenv\\.lock"
+      ];
+      types_or = lib.mkForce [ ];
+    };
   };
 
   env.ELECTRON_OVERRIDE_DIST_PATH = "${pkgs.electron_41}/bin/";

@@ -9,18 +9,51 @@ on:
       - opened
       - synchronize
       - reopened
-      - edited
 
 permissions:
   contents: read
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  NODE_VERSION: 24
+  PNPM_VERSION: 10
 
 jobs:
+  check:
+    name: Check
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6
+        with:
+          version: ${{ env.PNPM_VERSION }}
+          run_install: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run quality checks
+        run: pnpm run check
+
   build:
     name: Build (${{ matrix.os }})
+    needs: check
     runs-on: ${{ matrix.os }}
     environment:
       name: ci
@@ -33,10 +66,6 @@ jobs:
           - macos-latest
           - windows-latest
           - ubuntu-latest
-
-    env:
-      NODE_VERSION: 24
-      PNPM_VERSION: 10
 
     steps:
       - name: Checkout
@@ -76,4 +105,8 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: ${{ matrix.os }}-${{ env.NODE_VERSION }}
-          path: ./dist
+          retention-days: 7
+          path: |
+            ./dist
+            !./dist/**/*-unpacked
+            !./dist/**/*-unpacked/**
