@@ -25,18 +25,26 @@ export function setUpdateWindow(win: BrowserWindow): void {
 let interactiveCheck = false;
 // Guards against overlapping checks/downloads if the user clicks repeatedly.
 let busy = false;
+// Tracks the in-flight check/download operation so a failure that both emits
+// "error" and rejects the promise is only reported once.
+let nextOperationId = 0;
+let activeOperationId = 0;
+let reportedOperationId = 0;
+let downloadCancelled = false;
 
 function showDialog(
   options: Electron.MessageBoxOptions
 ): Promise<Electron.MessageBoxReturnValue> {
-  return updateWindow
+  return updateWindow && !updateWindow.isDestroyed()
     ? dialog.showMessageBox(updateWindow, options)
     : dialog.showMessageBox(options);
 }
 
 function setProgress(fraction: number): void {
   // -1 removes the progress bar.
-  updateWindow?.setProgressBar(fraction);
+  if (updateWindow && !updateWindow.isDestroyed()) {
+    updateWindow.setProgressBar(fraction);
+  }
 }
 
 function reportError(err: unknown): void {
@@ -50,9 +58,27 @@ function reportError(err: unknown): void {
       message: "Couldn't complete the update.",
       detail: err instanceof Error ? err.message : String(err),
       icon: icon(),
+    }).catch((dialogErr) => {
+      console.error("Failed to show update error dialog:", dialogErr);
     });
   }
 }
+
+autoUpdater.on("error", (err) => {
+  if (activeOperationId !== 0) {
+    if (reportedOperationId === activeOperationId) {
+      return;
+    }
+    reportedOperationId = activeOperationId;
+  }
+  reportError(err);
+});
+
+autoUpdater.on("update-cancelled", () => {
+  downloadCancelled = true;
+  setProgress(-1);
+  busy = false;
+});
 
 autoUpdater.on("update-not-available", () => {
   busy = false;
@@ -63,27 +89,51 @@ autoUpdater.on("update-not-available", () => {
       message: "You're up to date.",
       detail: `Android Messages Desktop ${app.getVersion()} is the latest version.`,
       icon: icon(),
+    }).catch((err) => {
+      console.error("Failed to show no-update dialog:", err);
     });
   }
 });
 
 autoUpdater.on("update-available", async (info) => {
-  const { response } = await showDialog({
-    type: "info",
-    buttons: ["Download & Install", "Later"],
-    defaultId: 0,
-    cancelId: 1,
-    title: "Update Available",
-    message: `Version ${info.version} is available.`,
-    detail: `You're on ${app.getVersion()}. Download and install it now? The app will restart to finish.`,
-    icon: icon(),
-  });
+  try {
+    const { response } = await showDialog({
+      type: "info",
+      buttons: ["Download & Install", "Later"],
+      defaultId: 0,
+      cancelId: 1,
+      title: "Update Available",
+      message: `Version ${info.version} is available.`,
+      detail: `You're on ${app.getVersion()}. Download and install it now? The app will restart to finish.`,
+      icon: icon(),
+    });
 
-  if (response === 0) {
-    setProgress(2); // indeterminate until the first progress event arrives
-    autoUpdater.downloadUpdate().catch(reportError);
-  } else {
+    if (response === 0) {
+      const opId = ++nextOperationId;
+      activeOperationId = opId;
+      downloadCancelled = false;
+      setProgress(2); // indeterminate until the first progress event arrives
+      autoUpdater
+        .downloadUpdate()
+        .catch((err) => {
+          if (!downloadCancelled && reportedOperationId !== opId) {
+            reportedOperationId = opId;
+            reportError(err);
+          }
+        })
+        .finally(() => {
+          if (activeOperationId === opId) {
+            activeOperationId = 0;
+            downloadCancelled = false;
+          }
+        });
+    } else {
+      busy = false;
+    }
+  } catch (err) {
+    setProgress(-1);
     busy = false;
+    console.error("Failed to handle update-available:", err);
   }
 });
 
@@ -93,24 +143,30 @@ autoUpdater.on("download-progress", (progress) => {
 
 autoUpdater.on("update-downloaded", async (info) => {
   setProgress(-1);
-  const { response } = await showDialog({
-    type: "info",
-    buttons: ["Restart Now", "Later"],
-    defaultId: 0,
-    cancelId: 1,
-    title: "Update Ready",
-    message: `Version ${info.version} has been downloaded.`,
-    detail:
-      "Restart now to finish installing, or it will be installed the next time you quit.",
-    icon: icon(),
-  });
+  try {
+    const { response } = await showDialog({
+      type: "info",
+      buttons: ["Restart Now", "Later"],
+      defaultId: 0,
+      cancelId: 1,
+      title: "Update Ready",
+      message: `Version ${info.version} has been downloaded.`,
+      detail:
+        "Restart now to finish installing, or it will be installed the next time you quit.",
+      icon: icon(),
+    });
 
-  if (response === 0) {
-    autoUpdater.quitAndInstall();
-  } else {
-    // Install on next quit so the download isn't wasted.
-    autoUpdater.autoInstallOnAppQuit = true;
+    if (response === 0) {
+      autoUpdater.quitAndInstall();
+    } else {
+      // Install on next quit so the download isn't wasted.
+      autoUpdater.autoInstallOnAppQuit = true;
+      busy = false;
+    }
+  } catch (err) {
+    setProgress(-1);
     busy = false;
+    console.error("Failed to handle update-downloaded:", err);
   }
 });
 
@@ -127,5 +183,37 @@ export function checkForUpdate(interactive: boolean): void {
   }
   interactiveCheck = interactive;
   busy = true;
-  autoUpdater.checkForUpdates().catch(reportError);
+  const opId = ++nextOperationId;
+  activeOperationId = opId;
+  autoUpdater
+    .checkForUpdates()
+    .then((result) => {
+      if (result === null) {
+        busy = false;
+        if (interactiveCheck) {
+          showDialog({
+            type: "info",
+            title: "Updates Unavailable",
+            message:
+              "Automatic updates are not available for this installation.",
+            detail:
+              "Please check for new releases manually or update through your package manager.",
+            icon: icon(),
+          }).catch((err) => {
+            console.error("Failed to show updates-unavailable dialog:", err);
+          });
+        }
+      }
+    })
+    .catch((err) => {
+      if (reportedOperationId !== opId) {
+        reportedOperationId = opId;
+        reportError(err);
+      }
+    })
+    .finally(() => {
+      if (activeOperationId === opId) {
+        activeOperationId = 0;
+      }
+    });
 }
