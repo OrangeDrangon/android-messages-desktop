@@ -1,9 +1,11 @@
 import "./helpers/portable";
 import {
   app,
+  Display,
   Event as ElectronEvent,
   ipcMain,
   powerMonitor,
+  screen,
   shell,
 } from "electron";
 import { BrowserWindow } from "electron/main";
@@ -13,23 +15,107 @@ import { checkForUpdate, setUpdateWindow } from "./helpers/autoUpdate";
 import { IS_DEV, IS_LINUX, IS_MAC, RESOURCES_PATH } from "./helpers/constants";
 import { MenuManager } from "./helpers/menuManager";
 import {
+  flushSettings,
   initSettings,
-  setSettingsFlushEnabled,
   settings,
+  WindowPosition,
+  WindowSize,
 } from "./helpers/settings";
 import { Conversation, TrayManager } from "./helpers/trayManager";
 import { popupContextMenu } from "./menu/contextMenu";
 import fs from "fs";
 
-const {
-  autoHideMenuEnabled,
-  trayEnabled,
-  savedWindowSize,
-  savedWindowPosition,
-  checkForUpdateOnLaunchEnabled,
-  taskbarFlashEnabled,
-  spellCheckEnabled,
-} = settings;
+const BOUNDS_SAVE_DEBOUNCE_MS = 250;
+
+function getIntersection(
+  a: { x: number; y: number; width: number; height: number },
+  b: { x: number; y: number; width: number; height: number }
+): { width: number; height: number } {
+  const left = Math.max(a.x, b.x);
+  const right = Math.min(a.x + a.width, b.x + b.width);
+  const top = Math.max(a.y, b.y);
+  const bottom = Math.min(a.y + a.height, b.y + b.height);
+  return {
+    width: Math.max(0, right - left),
+    height: Math.max(0, bottom - top),
+  };
+}
+
+function resolveWindowBounds(
+  savedSize: WindowSize,
+  savedPosition: WindowPosition | null
+): { width: number; height: number; x?: number; y?: number } {
+  const displays = screen.getAllDisplays();
+  if (displays.length === 0) {
+    return {
+      width: Math.max(1, Math.round(savedSize.width)),
+      height: Math.max(1, Math.round(savedSize.height)),
+    };
+  }
+
+  const primaryWorkArea = screen.getPrimaryDisplay().workArea;
+
+  if (!savedPosition) {
+    return {
+      width: Math.min(
+        Math.max(1, Math.round(savedSize.width)),
+        primaryWorkArea.width
+      ),
+      height: Math.min(
+        Math.max(1, Math.round(savedSize.height)),
+        primaryWorkArea.height
+      ),
+    };
+  }
+
+  const candidate = {
+    x: Math.round(savedPosition.x),
+    y: Math.round(savedPosition.y),
+    width: Math.max(1, Math.round(savedSize.width)),
+    height: Math.max(1, Math.round(savedSize.height)),
+  };
+
+  const minVisibleWidth = Math.min(100, candidate.width);
+  const minVisibleHeight = Math.min(100, candidate.height);
+
+  let bestDisplay: Display | null = null;
+  let bestArea = 0;
+
+  for (const display of displays) {
+    const intersection = getIntersection(candidate, display.workArea);
+    if (
+      intersection.width >= minVisibleWidth &&
+      intersection.height >= minVisibleHeight
+    ) {
+      const area = intersection.width * intersection.height;
+      if (area > bestArea) {
+        bestArea = area;
+        bestDisplay = display;
+      }
+    }
+  }
+
+  if (!bestDisplay) {
+    return {
+      width: Math.min(candidate.width, primaryWorkArea.width),
+      height: Math.min(candidate.height, primaryWorkArea.height),
+    };
+  }
+
+  const workArea = bestDisplay.workArea;
+  const width = Math.min(candidate.width, workArea.width);
+  const height = Math.min(candidate.height, workArea.height);
+  const x = Math.min(
+    Math.max(candidate.x, workArea.x),
+    workArea.x + workArea.width - width
+  );
+  const y = Math.min(
+    Math.max(candidate.y, workArea.y),
+    workArea.y + workArea.height - height
+  );
+
+  return { width, height, x, y };
+}
 
 const ALLOWED_EXTERNAL_PROTOCOLS = new Set([
   "https:",
@@ -53,6 +139,44 @@ const gotTheLock = app.requestSingleInstanceLock();
 if (!gotTheLock) {
   app.quit();
 } else {
+  initSettings();
+
+  let quitViaContext = false;
+  let boundsSaveTimeout: ReturnType<typeof setTimeout> | null = null;
+
+  const clearBoundsSaveTimeout = (): void => {
+    if (boundsSaveTimeout !== null) {
+      clearTimeout(boundsSaveTimeout);
+      boundsSaveTimeout = null;
+    }
+  };
+
+  const saveWindowBounds = (): void => {
+    if (!mainWindow || mainWindow.isDestroyed()) {
+      return;
+    }
+    const { x, y, width, height } = mainWindow.getNormalBounds();
+    if (
+      Number.isFinite(x) &&
+      Number.isFinite(y) &&
+      Number.isFinite(width) &&
+      width > 0 &&
+      Number.isFinite(height) &&
+      height > 0
+    ) {
+      settings.set("savedWindowPosition", { x, y });
+      settings.set("savedWindowSize", { width, height });
+    }
+  };
+
+  const scheduleSaveWindowBounds = (): void => {
+    clearBoundsSaveTimeout();
+    boundsSaveTimeout = setTimeout(() => {
+      boundsSaveTimeout = null;
+      saveWindowBounds();
+    }, BOUNDS_SAVE_DEBOUNCE_MS);
+  };
+
   app.on("second-instance", () => {
     if (mainWindow) {
       if (!mainWindow.isVisible()) {
@@ -61,41 +185,47 @@ if (!gotTheLock) {
       mainWindow.focus();
     }
   });
-}
 
-if (IS_MAC) {
-  app.on("activate", () => {
-    if (mainWindow) {
-      mainWindow.show();
-      mainWindow.focus();
-      app.dock?.setBadge("");
-    }
+  if (IS_MAC) {
+    app.on("activate", () => {
+      if (mainWindow) {
+        mainWindow.show();
+        mainWindow.focus();
+        app.dock?.setBadge("");
+      }
+    });
+  }
+
+  app.on("before-quit", () => {
+    quitViaContext = true;
+    clearBoundsSaveTimeout();
+    saveWindowBounds();
+    flushSettings();
   });
-}
 
-app.on("before-quit", () => {
-  setSettingsFlushEnabled(false);
-});
+  app.on("will-quit", () => {
+    clearBoundsSaveTimeout();
+    flushSettings();
+  });
 
-if (gotTheLock) {
   app.on("ready", () => app.setAppUserModelId("pw.kmr.amd"));
 
   app.on("ready", () => {
-    initSettings();
-
     trayManager = new TrayManager();
 
     new MenuManager();
 
-    const { width, height } = savedWindowSize.value;
-    const { x, y } = savedWindowPosition.value ?? {};
+    const { width, height, x, y } = resolveWindowBounds(
+      settings.get("savedWindowSize"),
+      settings.get("savedWindowPosition")
+    );
 
     mainWindow = new BrowserWindow({
       width,
       height,
       x,
       y,
-      autoHideMenuBar: autoHideMenuEnabled.value,
+      autoHideMenuBar: settings.get("autoHideMenuEnabled"),
       title: "Android Messages",
       show: false,
       icon: IS_LINUX
@@ -117,29 +247,29 @@ if (gotTheLock) {
     process.env.MAIN_WINDOW_ID = mainWindow.id.toString();
 
     setUpdateWindow(mainWindow);
-    if (checkForUpdateOnLaunchEnabled.value && !IS_DEV) {
+    if (settings.get("checkForUpdateOnLaunchEnabled") && !IS_DEV) {
       checkForUpdate(false);
     }
 
-    if (!(settings.trayEnabled.value && settings.startInTrayEnabled.value)) {
+    if (!(settings.get("trayEnabled") && settings.get("startInTrayEnabled"))) {
       mainWindow.show();
     }
 
     mainWindow.loadURL("https://messages.google.com/web/");
 
     trayManager.startIfEnabled();
-    settings.showIconsInRecentConversationTrayEnabled.subscribe(() =>
+    settings.onChange("showIconsInRecentConversationTrayEnabled", () =>
       trayManager.refreshTrayMenu()
     );
 
     // Apply the spell-check preference on launch and whenever it is toggled.
-    spellCheckEnabled.subscribe((enabled) =>
-      mainWindow.webContents.session.setSpellCheckerEnabled(enabled)
+    mainWindow.webContents.session.setSpellCheckerEnabled(
+      settings.get("spellCheckEnabled")
     );
-
-    let quitViaContext = false;
-    app.on("before-quit", () => {
-      quitViaContext = true;
+    settings.onChange("spellCheckEnabled", (enabled) => {
+      if (!mainWindow.isDestroyed()) {
+        mainWindow.webContents.session.setSpellCheckerEnabled(enabled);
+      }
     });
 
     const shouldExitOnMainWindowClosed = () => {
@@ -147,17 +277,20 @@ if (gotTheLock) {
         return quitViaContext;
       }
 
-      if (trayEnabled.value) {
+      if (settings.get("trayEnabled")) {
         return quitViaContext;
       }
 
       return true;
     };
 
+    mainWindow.on("resize", scheduleSaveWindowBounds);
+    mainWindow.on("move", scheduleSaveWindowBounds);
+
     mainWindow.on("close", (event: ElectronEvent) => {
-      const { x, y, width, height } = mainWindow.getBounds();
-      savedWindowPosition.next({ x, y });
-      savedWindowSize.next({ width, height });
+      clearBoundsSaveTimeout();
+      saveWindowBounds();
+      flushSettings();
 
       if (!shouldExitOnMainWindowClosed()) {
         event.preventDefault();
@@ -170,6 +303,10 @@ if (gotTheLock) {
       } else {
         app.quit();
       }
+    });
+
+    mainWindow.on("closed", () => {
+      clearBoundsSaveTimeout();
     });
 
     mainWindow.webContents.setWindowOpenHandler((details) => {
@@ -317,7 +454,7 @@ if (gotTheLock) {
   });
 
   ipcMain.on("should-hide-notification-content", (event) => {
-    event.returnValue = settings.hideNotificationContentEnabled.value;
+    event.returnValue = settings.get("hideNotificationContentEnabled");
   });
 
   ipcMain.on("show-main-window", () => {
@@ -330,7 +467,7 @@ if (gotTheLock) {
   });
 
   ipcMain.on("flash-main-window-if-not-focused", () => {
-    if (!mainWindow.isFocused() && taskbarFlashEnabled.value) {
+    if (!mainWindow.isFocused() && settings.get("taskbarFlashEnabled")) {
       mainWindow.flashFrame(true);
 
       if (IS_MAC) {
