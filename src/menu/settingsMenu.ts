@@ -1,5 +1,6 @@
 import { BaseWindow, MenuItem, MenuItemConstructorOptions } from "electron";
 import { IS_MAC } from "../helpers/constants";
+import { openCustomCssFile, reloadCustomCss } from "../helpers/customCss";
 import { settings } from "../helpers/settings";
 import { separator } from "./items/separator";
 
@@ -106,6 +107,37 @@ export function createSettingsMenu(): MenuItemConstructorOptions {
         click: (item: MenuItem): void => {
           settings.set("spellCheckEnabled", item.checked);
         },
+      },
+      separator,
+      {
+        label: "Custom Stylesheet",
+        submenu: [
+          {
+            id: "customCssEnabledMenuItem",
+            label: "Enable Custom Stylesheet",
+            type: "checkbox",
+            checked: settings.get("customCssEnabled"),
+            click: (item: MenuItem): void => {
+              settings.set("customCssEnabled", item.checked);
+            },
+          },
+          separator,
+          {
+            id: "openCustomCssMenuItem",
+            label: "Open Stylesheet",
+            click: (): void => {
+              void openCustomCssFile();
+            },
+          },
+          {
+            id: "reloadCustomCssMenuItem",
+            label: "Reload Stylesheet",
+            enabled: settings.get("customCssEnabled"),
+            click: (): void => {
+              void reloadCustomCss();
+            },
+          },
+        ],
       },
       separator,
       {

@@ -16,6 +16,9 @@ export const RESOURCES_PATH = path.resolve(BASE_APP_PATH, "resources");
 export const SETTINGS_FILE = (): string => {
   return path.resolve(app.getPath("userData"), `settings.json`);
 };
+export const CUSTOM_CSS_FILE = (): string => {
+  return path.resolve(app.getPath("userData"), "custom.css");
+};
 
 // Tray
 /**
@@ -32,5 +35,6 @@ export const UUID_NAMESPACE = "ddf09da3-3df8-4417-ae3b-62d3ed4bfb72";
 
 export {
   INITIAL_ICON_IMAGE,
+  MESSAGES_ORIGIN,
   RECENT_CONVERSATION_TRAY_COUNT,
 } from "./constants_shared";

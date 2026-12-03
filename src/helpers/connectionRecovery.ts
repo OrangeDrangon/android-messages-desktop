@@ -7,9 +7,9 @@ import {
   powerMonitor,
   RenderProcessGoneDetails,
 } from "electron";
+import { MESSAGES_ORIGIN } from "./constants_shared";
 
 export const MESSAGES_URL = "https://messages.google.com/web/";
-const MESSAGES_ORIGIN = "https://messages.google.com";
 
 const INITIAL_BACKOFF_MS = 1500;
 const MAX_BACKOFF_MS = 30_000;
