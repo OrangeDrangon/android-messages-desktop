@@ -30,15 +30,15 @@
   <screenshots>
     <screenshot type="default">
       <caption>Welcome screen in light mode</caption>
-      <image type="source" width="1230" height="954">https://raw.githubusercontent.com/OrangeDrangon/android-messages-desktop/master/flatpak/screenshots/welcome-light.png</image>
+      <image type="source" width="1230" height="954">https://raw.githubusercontent.com/OrangeDrangon/android-messages-desktop/15c505f2d882bbda7a99888c83203276b9f4344b/flatpak/screenshots/welcome-light.png</image>
     </screenshot>
     <screenshot environment="plasma:dark">
       <caption>Welcome screen in dark mode</caption>
-      <image type="source" width="1130" height="830">https://raw.githubusercontent.com/OrangeDrangon/android-messages-desktop/master/flatpak/screenshots/welcome.png</image>
+      <image type="source" width="1130" height="830">https://raw.githubusercontent.com/OrangeDrangon/android-messages-desktop/15c505f2d882bbda7a99888c83203276b9f4344b/flatpak/screenshots/welcome.png</image>
     </screenshot>
     <screenshot>
       <caption>Sign in with your Google Account</caption>
-      <image type="source" width="1130" height="830">https://raw.githubusercontent.com/OrangeDrangon/android-messages-desktop/master/flatpak/screenshots/signin.png</image>
+      <image type="source" width="1130" height="830">https://raw.githubusercontent.com/OrangeDrangon/android-messages-desktop/15c505f2d882bbda7a99888c83203276b9f4344b/flatpak/screenshots/signin.png</image>
     </screenshot>
   </screenshots>
   <branding>
