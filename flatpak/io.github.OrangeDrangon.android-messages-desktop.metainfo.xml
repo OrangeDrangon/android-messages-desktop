@@ -29,12 +29,16 @@
   <url type="vcs-browser">https://github.com/OrangeDrangon/android-messages-desktop</url>
   <screenshots>
     <screenshot type="default">
-      <caption>Welcome screen</caption>
-      <image type="source" width="967" height="695">https://raw.githubusercontent.com/OrangeDrangon/android-messages-desktop/master/flatpak/screenshots/welcome.png</image>
+      <caption>Welcome screen in light mode</caption>
+      <image type="source" width="1230" height="954">https://raw.githubusercontent.com/OrangeDrangon/android-messages-desktop/master/flatpak/screenshots/welcome-light.png</image>
+    </screenshot>
+    <screenshot environment="plasma:dark">
+      <caption>Welcome screen in dark mode</caption>
+      <image type="source" width="1130" height="830">https://raw.githubusercontent.com/OrangeDrangon/android-messages-desktop/master/flatpak/screenshots/welcome.png</image>
     </screenshot>
     <screenshot>
-      <caption>Pair your phone via QR code</caption>
-      <image type="source" width="967" height="712">https://raw.githubusercontent.com/OrangeDrangon/android-messages-desktop/master/flatpak/screenshots/qr-pairing.png</image>
+      <caption>Sign in with your Google Account</caption>
+      <image type="source" width="1130" height="830">https://raw.githubusercontent.com/OrangeDrangon/android-messages-desktop/master/flatpak/screenshots/signin.png</image>
     </screenshot>
   </screenshots>
   <branding>
