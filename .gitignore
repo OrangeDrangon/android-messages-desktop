@@ -18,3 +18,13 @@ devenv.local.nix
 
 # pre-commit
 .pre-commit-config.yaml
+
+# Flatpak
+/.flatpak-builder
+/flatpak/.flatpak-builder
+/flatpak/build-dir
+/flatpak/generated-sources.json
+/flatpak/repo
+/flatpak_app
+/repo
+*.flatpak

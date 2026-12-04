@@ -5,8 +5,10 @@
   "arrowParens": "always",
   "sortPackageJson": false,
   "ignorePatterns": [
+    "CHANGELOG.md",
     "pnpm-lock.yaml",
     "devenv.lock",
+    "flatpak/generated-sources.json",
     "app/**",
     "dist/**",
     ".devenv/**"

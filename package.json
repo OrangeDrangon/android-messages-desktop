@@ -31,7 +31,8 @@
     "format": "oxfmt --write .",
     "check": "pnpm run typecheck && pnpm run lint && pnpm run format:check",
     "package": "electron-builder --config electron-builder.config.js",
-    "dist": "pnpm run build && pnpm run package"
+    "dist": "pnpm run build && pnpm run package",
+    "flatpak:sources": "uvx --from git+https://github.com/flatpak/flatpak-builder-tools.git#subdirectory=node flatpak-node-generator pnpm pnpm-lock.yaml --pnpm-store-version v11 --node-sdk-extension org.freedesktop.Sdk.Extension.node24//26.08 -o flatpak/generated-sources.json"
   },
   "dependencies": {
     "electron-updater": "6.8.11"

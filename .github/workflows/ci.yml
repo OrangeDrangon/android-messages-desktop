@@ -19,7 +19,7 @@ concurrency:
 
 env:
   NODE_VERSION: 24
-  PNPM_VERSION: 10
+  PNPM_VERSION: 12
 
 jobs:
   check:
@@ -62,10 +62,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os:
-          - macos-latest
-          - windows-latest
-          - ubuntu-latest
+        include:
+          - os: macos-latest
+            target: --mac dmg --universal
+          - os: windows-latest
+            target: --win nsis
+          - os: ubuntu-latest
+            target: --linux AppImage
 
     steps:
       - name: Checkout
@@ -86,20 +89,11 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
 
-      - name: Install Linux dependencies
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update -y
-          sudo apt-get install --no-install-recommends -y \
-            libopenjp2-tools \
-            rpm \
-            libarchive-tools
-
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
       - name: Build
-        run: pnpm run dist --publish never
+        run: pnpm run dist ${{ matrix.target }} --publish never
 
       - name: Upload build
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -110,3 +104,49 @@ jobs:
             ./dist
             !./dist/**/*-unpacked
             !./dist/**/*-unpacked/**
+
+  flatpak:
+    name: Flatpak (x86_64)
+    needs: check
+    runs-on: ubuntu-latest
+    environment:
+      name: ci
+      deployment: false
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-26.08
+      options: --privileged
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Generate Flatpak node sources
+        # The container's bundled flatpak-node-generator (from org.flatpak.Builder) lags upstream's
+        # Electron 44+ linux-armv7l fix, and PYTHONPATH=/app/lib/... would shadow a venv unless unset.
+        # Can revert to plain `flatpak-node-generator ...` once org.flatpak.Builder updates.
+        run: |
+          unset PYTHONPATH
+          python3 -m venv /tmp/flatpak-node-generator
+          /tmp/flatpak-node-generator/bin/pip install --quiet --disable-pip-version-check \
+            git+https://github.com/flatpak/flatpak-builder-tools.git#subdirectory=node
+          /tmp/flatpak-node-generator/bin/flatpak-node-generator pnpm pnpm-lock.yaml \
+            --pnpm-store-version v11 \
+            --node-sdk-extension org.freedesktop.Sdk.Extension.node24//26.08 \
+            -o flatpak/generated-sources.json
+
+      - name: Validate Flatpak metadata and manifest
+        run: |
+          desktop-file-validate flatpak/io.github.OrangeDrangon.android-messages-desktop.desktop
+          appstreamcli validate --pedantic --no-net flatpak/io.github.OrangeDrangon.android-messages-desktop.metainfo.xml
+          flatpak-builder-lint manifest flatpak/io.github.OrangeDrangon.android-messages-desktop.yml
+
+      - name: Build Flatpak
+        uses: flatpak/flatpak-github-actions/flatpak-builder@79327416609af08178ad73b352877e51450790b3 # v6.8
+        with:
+          manifest-path: flatpak/io.github.OrangeDrangon.android-messages-desktop.yml
+          build-bundle: false
+          upload-artifact: false
+          cache-key: flatpak-builder-${{ hashFiles('pnpm-lock.yaml', 'flatpak/io.github.OrangeDrangon.android-messages-desktop.yml') }}

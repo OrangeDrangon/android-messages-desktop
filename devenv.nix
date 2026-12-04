@@ -29,8 +29,10 @@
       };
       files = "\\.(ts|tsx|js|mjs|cjs|json|md|ya?ml)$";
       excludes = [
+        "CHANGELOG\\.md"
         "pnpm-lock\\.yaml"
         "devenv\\.lock"
+        "flatpak/generated-sources\\.json"
       ];
       types_or = lib.mkForce [ ];
     };
