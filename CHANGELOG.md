@@ -1,5 +1,12 @@
 # Changelog
 
+## [7.1.0](https://github.com/OrangeDrangon/android-messages-desktop/compare/v7.0.0...v7.1.0) (2026-12-04)
+
+
+### Features
+
+* Add flatpak packaging ([#678](https://github.com/OrangeDrangon/android-messages-desktop/issues/678)) ([15c505f](https://github.com/OrangeDrangon/android-messages-desktop/commit/15c505f2d882bbda7a99888c83203276b9f4344b))
+
 ## [7.0.0](https://github.com/OrangeDrangon/android-messages-desktop/compare/v6.1.1...v7.0.0) (2026-12-03)
 
 ### Features
