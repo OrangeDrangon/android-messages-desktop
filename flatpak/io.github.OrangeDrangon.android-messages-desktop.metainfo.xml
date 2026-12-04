@@ -46,6 +46,15 @@
     <color type="primary" scheme_preference="dark">#174ea6</color>
   </branding>
   <releases>
+    <release type="stable" version="7.1.0" date="2026-12-04T00:00:00Z">
+      <description>
+        <p>### Features</p>
+        <p>Add flatpak packaging (#678) (15c505f)</p>
+      </description>
+      <issues>
+        <issue url="https://github.com/OrangeDrangon/android-messages-desktop/issues/678">#678</issue>
+      </issues>
+    </release>
     <release type="stable" version="7.0.0" date="2026-12-03T00:00:00Z">
       <description>
         <heading>Features</heading>
