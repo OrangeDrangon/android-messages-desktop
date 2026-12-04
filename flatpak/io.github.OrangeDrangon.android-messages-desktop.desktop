@@ -1,0 +1,11 @@
+[Desktop Entry]
+Name=Android Messages
+Comment=Send and receive SMS and RCS messages from your desktop
+Exec=android-messages-desktop
+Icon=io.github.OrangeDrangon.android-messages-desktop
+Type=Application
+Terminal=false
+Categories=Network;InstantMessaging;Chat;Telephony;
+Keywords=SMS;RCS;Google Messages;Text;Messaging;
+StartupNotify=true
+StartupWMClass=io.github.OrangeDrangon.android-messages-desktop

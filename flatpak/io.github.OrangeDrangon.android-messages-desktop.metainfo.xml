@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component type="desktop-application">
+  <id>io.github.OrangeDrangon.android-messages-desktop</id>
+  <name>Android Messages</name>
+  <summary>Send and receive SMS and RCS messages from your desktop</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <description>
+    <p>Android Messages Desktop is an unofficial desktop wrapper around the Google Messages web interface,
+    letting you text from your computer without keeping a browser tab open.</p>
+    <p>Features include optional system tray integration with unread indicators and recent conversations,
+    desktop notifications with configurable content privacy, taskbar alerts, custom CSS styling, and
+    spell checking.</p>
+    <p>Not affiliated with Google in any way. Android is a trademark of Google LLC.</p>
+  </description>
+  <developer id="io.github.orangedrangon">
+    <name>OrangeDrangon</name>
+  </developer>
+  <recommends>
+    <display_length>768</display_length>
+  </recommends>
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+  </supports>
+  <launchable type="desktop-id">io.github.OrangeDrangon.android-messages-desktop.desktop</launchable>
+  <url type="homepage">https://github.com/OrangeDrangon/android-messages-desktop</url>
+  <url type="bugtracker">https://github.com/OrangeDrangon/android-messages-desktop/issues</url>
+  <url type="vcs-browser">https://github.com/OrangeDrangon/android-messages-desktop</url>
+  <screenshots>
+    <screenshot type="default">
+      <caption>Welcome screen</caption>
+      <image type="source" width="967" height="695">https://raw.githubusercontent.com/OrangeDrangon/android-messages-desktop/master/flatpak/screenshots/welcome.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Pair your phone via QR code</caption>
+      <image type="source" width="967" height="712">https://raw.githubusercontent.com/OrangeDrangon/android-messages-desktop/master/flatpak/screenshots/qr-pairing.png</image>
+    </screenshot>
+  </screenshots>
+  <branding>
+    <color type="primary" scheme_preference="light">#d2e3fc</color>
+    <color type="primary" scheme_preference="dark">#174ea6</color>
+  </branding>
+  <releases>
+    <release type="stable" version="7.0.0" date="2026-12-03T00:00:00Z">
+      <description>
+        <heading>Features</heading>
+        <ul>
+          <li>upgrade to Electron 45 with renderer sandboxing and stricter preload and IPC isolation</li>
+          <li>add custom stylesheet support with automatic live reload</li>
+          <li>support copying images directly from the context menu</li>
+          <li>improve connection recovery after sleep or network changes</li>
+        </ul>
+      </description>
+    </release>
+    <release type="stable" version="6.1.1" date="2026-09-02T00:00:00Z">
+      <description>
+        <heading>Bug Fixes</heading>
+        <ul>
+          <li>fix connection loss and reload failures after system suspend, dependency updates, and maintenance</li>
+        </ul>
+      </description>
+    </release>
+    <release type="stable" version="6.1.0" date="2026-07-12T00:00:00Z">
+      <description>
+        <heading>Miscellaneous</heading>
+        <ul>
+          <li>release v6.1.0</li>
+        </ul>
+      </description>
+    </release>
+  </releases>
+  <content_rating type="oars-1.1">
+    <content_attribute id="social-chat">intense</content_attribute>
+  </content_rating>
+</component>

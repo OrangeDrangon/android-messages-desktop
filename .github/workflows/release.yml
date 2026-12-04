@@ -2,8 +2,8 @@ name: release
 
 on:
   push:
-    tags:
-      - "v*"
+    branches:
+      - master
   workflow_dispatch:
 
 permissions:
@@ -15,41 +15,45 @@ concurrency:
 
 env:
   NODE_VERSION: 24
-  PNPM_VERSION: 10
+  PNPM_VERSION: 12
 
 jobs:
-  check:
-    name: Check
+  release-please:
+    name: Release Please
     runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+      version: ${{ steps.release.outputs.version }}
+      sha: ${{ steps.release.outputs.sha }}
+      pr_branch: ${{ steps.release.outputs.prs_created == 'true' && steps.release.outputs.pr != '' && fromJSON(steps.release.outputs.pr).headBranchName || '' }}
 
     steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Run release-please
+        id: release
+        uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
         with:
-          persist-credentials: false
-          fetch-depth: 1
+          token: ${{ secrets.RELEASE_TOKEN || github.token }}
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
-        with:
-          version: ${{ env.PNPM_VERSION }}
-          run_install: false
-
-      - name: Setup Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Run quality checks
-        run: pnpm run check
+  sync-metainfo:
+    name: Sync Flatpak metainfo from CHANGELOG
+    needs: release-please
+    if: ${{ needs.release-please.outputs.pr_branch != '' }}
+    permissions:
+      contents: write
+    uses: ./.github/workflows/sync-metainfo.yml
+    with:
+      branch: ${{ needs.release-please.outputs.pr_branch }}
+    secrets: inherit
 
   publish:
     name: Publish (${{ matrix.os }})
-    needs: check
+    needs: release-please
+    if: ${{ needs.release-please.outputs.release_created == 'true' }}
     runs-on: ${{ matrix.os }}
     environment: release
     permissions:
@@ -67,6 +71,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.release-please.outputs.sha }}
           persist-credentials: false
           fetch-depth: 1
 
@@ -94,7 +99,7 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Publish
+      - name: Publish to draft release
         run: pnpm run dist --publish always
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -104,3 +109,19 @@ jobs:
         with:
           name: ${{ matrix.os }}-${{ env.NODE_VERSION }}
           path: ./dist
+
+  finalize-release:
+    name: Publish GitHub Release
+    needs: [release-please, publish]
+    if: ${{ needs.release-please.outputs.release_created == 'true' }}
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: write
+
+    steps:
+      - name: Publish draft release
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        with:
+          tag_name: ${{ needs.release-please.outputs.tag_name }}
+          draft: false

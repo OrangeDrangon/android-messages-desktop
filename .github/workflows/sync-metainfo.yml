@@ -1,0 +1,58 @@
+name: sync-metainfo
+
+on:
+  push:
+    branches:
+      - "release-please--*"
+    paths:
+      - "CHANGELOG.md"
+  workflow_call:
+    inputs:
+      branch:
+        description: "Release PR branch to sync"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sync-metainfo-${{ inputs.branch || github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  FLATPAK_ID: io.github.OrangeDrangon.android-messages-desktop
+
+jobs:
+  sync:
+    name: Sync Flatpak metainfo from CHANGELOG
+    if: ${{ github.event_name == 'workflow_call' || github.actor != 'github-actions[bot]' }}
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: write
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-26.08
+
+    steps:
+      - name: Checkout release PR branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.branch || github.ref_name }}
+          token: ${{ secrets.RELEASE_TOKEN || github.token }}
+          fetch-depth: 1
+
+      - name: Convert CHANGELOG.md into metainfo releases
+        run: |
+          sed -E 's/^#{2,3} \[?([0-9]+\.[0-9]+\.[0-9]+[^] ]*)\]?(\([^)]*\))? \(([0-9]{4}-[0-9]{2}-[0-9]{2})\)$/Version \1\n-------------\nReleased: \3/' CHANGELOG.md > /tmp/NEWS.md
+          appstreamcli news-to-metainfo --format=markdown --limit=20 /tmp/NEWS.md \
+            "flatpak/${FLATPAK_ID}.metainfo.xml" \
+            "flatpak/${FLATPAK_ID}.metainfo.xml"
+          appstreamcli validate --pedantic --no-net "flatpak/${FLATPAK_ID}.metainfo.xml"
+
+      - name: Commit updated metainfo to release PR
+        uses: stefanzweifel/git-auto-commit-action@d0b01107b5db882071f96de5dd4b54961ea93f4c # v7.2.1
+        with:
+          branch: ${{ inputs.branch || github.ref_name }}
+          file_pattern: flatpak/*.metainfo.xml
+          commit_message: "chore: sync metainfo releases from CHANGELOG.md"

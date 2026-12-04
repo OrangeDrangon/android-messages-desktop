@@ -1,7 +1,7 @@
 import { autoUpdater } from "electron-updater";
 import { app, BrowserWindow, dialog } from "electron";
 import path from "path";
-import { IS_DEV, RESOURCES_PATH } from "./constants";
+import { IS_DEV, IS_FLATPAK, RESOURCES_PATH } from "./constants";
 
 // Updates are fully manual: we never download or install without the user
 // asking. The flow below drives everything off electron-updater's events so we
@@ -178,7 +178,7 @@ autoUpdater.on("update-downloaded", async (info) => {
  *   and error dialogs); false for the silent check on launch.
  */
 export function checkForUpdate(interactive: boolean): void {
-  if (IS_DEV || busy) {
+  if (IS_DEV || IS_FLATPAK || busy) {
     return;
   }
   interactiveCheck = interactive;

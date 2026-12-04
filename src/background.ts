@@ -19,6 +19,7 @@ import {
 } from "./helpers/connectionRecovery";
 import {
   IS_DEV,
+  IS_FLATPAK,
   IS_LINUX,
   IS_MAC,
   RECENT_CONVERSATION_TRAY_COUNT,
@@ -339,7 +340,11 @@ if (!gotTheLock) {
     process.env.MAIN_WINDOW_ID = mainWindow.id.toString();
 
     setUpdateWindow(mainWindow);
-    if (settings.get("checkForUpdateOnLaunchEnabled") && !IS_DEV) {
+    if (
+      settings.get("checkForUpdateOnLaunchEnabled") &&
+      !IS_DEV &&
+      !IS_FLATPAK
+    ) {
       checkForUpdate(false);
     }
 
