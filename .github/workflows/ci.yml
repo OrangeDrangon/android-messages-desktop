@@ -129,16 +129,19 @@ jobs:
           persist-credentials: false
           fetch-depth: 1
 
-      - name: Setup uv
-        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-
       - name: Generate Flatpak node sources
-        run: >-
-          uvx --from git+https://github.com/flatpak/flatpak-builder-tools.git#subdirectory=node
-          flatpak-node-generator pnpm pnpm-lock.yaml
-          --pnpm-store-version v11
-          --node-sdk-extension org.freedesktop.Sdk.Extension.node24//26.08
-          -o flatpak/generated-sources.json
+        # The container's bundled flatpak-node-generator (from org.flatpak.Builder) lags upstream's
+        # Electron 44+ linux-armv7l fix, and PYTHONPATH=/app/lib/... would shadow a venv unless unset.
+        # Can revert to plain `flatpak-node-generator ...` once org.flatpak.Builder updates.
+        run: |
+          unset PYTHONPATH
+          python3 -m venv /tmp/flatpak-node-generator
+          /tmp/flatpak-node-generator/bin/pip install --quiet --disable-pip-version-check \
+            git+https://github.com/flatpak/flatpak-builder-tools.git#subdirectory=node
+          /tmp/flatpak-node-generator/bin/flatpak-node-generator pnpm pnpm-lock.yaml \
+            --pnpm-store-version v11 \
+            --node-sdk-extension org.freedesktop.Sdk.Extension.node24//26.08 \
+            -o flatpak/generated-sources.json
 
       - name: Validate Flatpak metadata and manifest
         run: |
