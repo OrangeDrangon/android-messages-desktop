@@ -46,6 +46,15 @@
     <color type="primary" scheme_preference="dark">#174ea6</color>
   </branding>
   <releases>
+    <release type="stable" version="7.1.1" date="2026-12-05T00:00:00Z">
+      <description>
+        <p>### Bug Fixes</p>
+        <p>add flatpak build script and update local from upstream (#683) (4764075)</p>
+      </description>
+      <issues>
+        <issue url="https://github.com/OrangeDrangon/android-messages-desktop/issues/683">#683</issue>
+      </issues>
+    </release>
     <release type="stable" version="7.1.0" date="2026-12-04T00:00:00Z">
       <description>
         <p>### Features</p>

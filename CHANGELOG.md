@@ -1,5 +1,12 @@
 # Changelog
 
+## [7.1.1](https://github.com/OrangeDrangon/android-messages-desktop/compare/v7.1.0...v7.1.1) (2026-12-05)
+
+
+### Bug Fixes
+
+* add flatpak build script and update local from upstream ([#683](https://github.com/OrangeDrangon/android-messages-desktop/issues/683)) ([4764075](https://github.com/OrangeDrangon/android-messages-desktop/commit/47640756299c3bebb2c129c7f7ca67925b27c02d))
+
 ## [7.1.0](https://github.com/OrangeDrangon/android-messages-desktop/compare/v7.0.0...v7.1.0) (2026-12-04)
 
 
