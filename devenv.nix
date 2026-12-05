@@ -25,7 +25,6 @@
       enable = true;
       settings = {
         binPath = "./node_modules/.bin/oxfmt";
-        mode = "check";
       };
       files = "\\.(ts|tsx|js|mjs|cjs|json|md|ya?ml)$";
       excludes = [

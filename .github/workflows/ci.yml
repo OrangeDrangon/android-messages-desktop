@@ -149,4 +149,4 @@ jobs:
           manifest-path: flatpak/io.github.OrangeDrangon.android-messages-desktop.yml
           build-bundle: false
           upload-artifact: false
-          cache-key: flatpak-builder-${{ hashFiles('pnpm-lock.yaml', 'flatpak/io.github.OrangeDrangon.android-messages-desktop.yml') }}
+          cache-key: flatpak-builder-${{ hashFiles('pnpm-lock.yaml', 'flatpak/io.github.OrangeDrangon.android-messages-desktop.yml', 'flatpak/build-and-install.sh') }}
