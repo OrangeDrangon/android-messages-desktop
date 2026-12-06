@@ -31,7 +31,7 @@ function injectMacTitlebar(): void {
   }
 
   const titlebarStyle = `:root {
-    --amd-titlebar-height: 28px;
+    --amd-titlebar-height: 36px;
   }
 
   body {
@@ -47,25 +47,29 @@ function injectMacTitlebar(): void {
 
   #amd-titlebar {
     -webkit-app-region: drag;
+    app-region: drag;
     position: fixed;
     height: var(--amd-titlebar-height);
     top: 0;
     left: 0;
     right: 0;
-    background: none;
-    pointer-events: none;
+    box-sizing: border-box;
+    background: var(--mat-sys-surface-container-low, rgba(0, 0, 0, 0.03));
+    border-bottom: 1px solid
+      var(--mat-sys-outline-variant, rgba(0, 0, 0, 0.12));
+    user-select: none;
     z-index: 2147483647;
   }
 
-  button,
-  a,
-  input,
-  textarea,
-  select,
-  [role="button"],
-  [role="link"],
-  [tabindex] {
-    -webkit-app-region: no-drag;
+  :where(body.dark, body.dark-theme, body[theme="dark"]) #amd-titlebar {
+    background: var(
+      --mat-sys-surface-container-low,
+      rgba(255, 255, 255, 0.04)
+    );
+    border-bottom-color: var(
+      --mat-sys-outline-variant,
+      rgba(255, 255, 255, 0.12)
+    );
   }`;
 
   if (!document.getElementById("amd-titlebar-style")) {
@@ -80,7 +84,9 @@ function injectMacTitlebar(): void {
     titlebar.id = "amd-titlebar";
     const container =
       document.querySelector("mw-app")?.parentNode ?? document.body;
-    container?.prepend(titlebar);
+    // Append after mw-app so #amd-titlebar comes last in DOM order when
+    // Chromium collects draggable regions (later regions win over earlier ones).
+    container?.append(titlebar);
   }
 }
 
