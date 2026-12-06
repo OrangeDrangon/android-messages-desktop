@@ -136,7 +136,12 @@ export class TrayManager {
             const mainWindow = getMainWindow();
             if (mainWindow && !mainWindow.isDestroyed()) {
               showMacDock();
-              mainWindow.show();
+              if (mainWindow.isMinimized()) {
+                mainWindow.restore();
+              }
+              if (!mainWindow.isVisible()) {
+                mainWindow.show();
+              }
               mainWindow.focus();
               mainWindow.webContents.send("focus-conversation", i);
             }
@@ -184,11 +189,16 @@ export class TrayManager {
     const mainWindow = getMainWindow();
     if (!mainWindow || mainWindow.isDestroyed()) return;
 
-    if (mainWindow.isVisible()) {
+    if (mainWindow.isVisible() && !mainWindow.isMinimized()) {
       mainWindow.hide();
     } else {
       showMacDock();
-      mainWindow.show();
+      if (mainWindow.isMinimized()) {
+        mainWindow.restore();
+      }
+      if (!mainWindow.isVisible()) {
+        mainWindow.show();
+      }
       mainWindow.focus();
     }
   }
@@ -216,6 +226,7 @@ export class TrayManager {
     this.enabled = newValue;
     const menuItemIds = [
       "startInTrayMenuItem",
+      "hideFromTaskbarMenuItem",
       "monochromeIconEnabledMenuItem",
       "showIconsInRecentConversationTrayEnabledMenuItem",
       "trayIconRedDotEnabledMenuItem",
@@ -228,8 +239,13 @@ export class TrayManager {
       this.destroy();
       showMacDock();
       const mainWindow = getMainWindow();
-      if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.isVisible()) {
-        mainWindow.show();
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        if (mainWindow.isMinimized()) {
+          mainWindow.restore();
+        }
+        if (!mainWindow.isVisible()) {
+          mainWindow.show();
+        }
       }
     }
 

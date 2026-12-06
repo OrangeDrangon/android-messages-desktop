@@ -16,6 +16,7 @@ export interface JsonSettings {
   trayEnabled: boolean;
   hideNotificationContentEnabled: boolean;
   startInTrayEnabled: boolean;
+  hideFromTaskbarEnabled: boolean;
   autoHideMenuEnabled: boolean;
   seenMinimizeToTrayWarning: boolean;
   savedWindowSize: WindowSize;
@@ -40,6 +41,7 @@ const defaultSettings: JsonSettings = {
   trayEnabled: false,
   hideNotificationContentEnabled: false,
   startInTrayEnabled: false,
+  hideFromTaskbarEnabled: false,
   autoHideMenuEnabled: false,
   seenMinimizeToTrayWarning: false,
   savedWindowSize: { width: 1100, height: 800 },
@@ -113,6 +115,10 @@ function validateSettings(raw: unknown): JsonSettings {
     startInTrayEnabled: validateBoolean(
       raw.startInTrayEnabled,
       defaultSettings.startInTrayEnabled
+    ),
+    hideFromTaskbarEnabled: validateBoolean(
+      raw.hideFromTaskbarEnabled,
+      defaultSettings.hideFromTaskbarEnabled
     ),
     autoHideMenuEnabled: validateBoolean(
       raw.autoHideMenuEnabled,

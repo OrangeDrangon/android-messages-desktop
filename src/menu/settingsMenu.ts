@@ -1,5 +1,5 @@
 import { BaseWindow, MenuItem, MenuItemConstructorOptions } from "electron";
-import { IS_FLATPAK, IS_MAC } from "../helpers/constants";
+import { IS_FLATPAK, IS_MAC, IS_WINDOWS } from "../helpers/constants";
 import { openCustomCssFile, reloadCustomCss } from "../helpers/customCss";
 import { settings } from "../helpers/settings";
 import { separator } from "./items/separator";
@@ -45,6 +45,18 @@ export function createSettingsMenu(): MenuItemConstructorOptions {
         enabled: trayEnabled,
         click: (item: MenuItem): void => {
           settings.set("startInTrayEnabled", item.checked);
+        },
+      },
+      {
+        // Electron's skipTaskbar / setSkipTaskbar only takes effect on Windows.
+        visible: IS_WINDOWS,
+        id: "hideFromTaskbarMenuItem",
+        label: "Hide from Taskbar",
+        type: "checkbox",
+        checked: settings.get("hideFromTaskbarEnabled"),
+        enabled: trayEnabled,
+        click: (item: MenuItem): void => {
+          settings.set("hideFromTaskbarEnabled", item.checked);
         },
       },
       {
