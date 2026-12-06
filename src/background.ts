@@ -22,6 +22,7 @@ import {
   IS_FLATPAK,
   IS_LINUX,
   IS_MAC,
+  IS_WINDOWS,
   RECENT_CONVERSATION_TRAY_COUNT,
   RESOURCES_PATH,
 } from "./helpers/constants";
@@ -265,6 +266,23 @@ if (!gotTheLock) {
     trayEnabled: settings.get("trayEnabled"),
   });
 
+  const shouldSkipTaskbar = (): boolean =>
+    IS_WINDOWS &&
+    settings.get("trayEnabled") &&
+    settings.get("hideFromTaskbarEnabled");
+
+  const syncTaskbarVisibility = (): void => {
+    if (
+      !IS_WINDOWS ||
+      !mainWindow ||
+      mainWindow.isDestroyed() ||
+      !mainWindow.isVisible()
+    ) {
+      return;
+    }
+    mainWindow.setSkipTaskbar(shouldSkipTaskbar());
+  };
+
   app.on("second-instance", () => {
     if (mainWindow && !mainWindow.isDestroyed()) {
       showMacDock();
@@ -323,6 +341,7 @@ if (!gotTheLock) {
       autoHideMenuBar: settings.get("autoHideMenuEnabled"),
       title: "Android Messages",
       show: false,
+      skipTaskbar: shouldSkipTaskbar(),
       icon: IS_LINUX
         ? path.resolve(RESOURCES_PATH, "icons", "128x128.png")
         : undefined,
@@ -355,7 +374,31 @@ if (!gotTheLock) {
 
     mainWindow.on("show", () => {
       showMacDock();
+      if (shouldSkipTaskbar()) {
+        mainWindow.setSkipTaskbar(true);
+      }
     });
+
+    mainWindow.on("restore", () => {
+      if (shouldSkipTaskbar()) {
+        mainWindow.setSkipTaskbar(true);
+      }
+    });
+
+    mainWindow.on("focus", () => {
+      if (shouldSkipTaskbar()) {
+        mainWindow.setSkipTaskbar(true);
+      }
+    });
+
+    mainWindow.on("minimize", () => {
+      if (shouldSkipTaskbar() && !mainWindow.isDestroyed()) {
+        mainWindow.hide();
+      }
+    });
+
+    settings.onChange("hideFromTaskbarEnabled", syncTaskbarVisibility);
+    settings.onChange("trayEnabled", syncTaskbarVisibility);
 
     if (settings.get("trayEnabled") && settings.get("startInTrayEnabled")) {
       hideMacDock();
@@ -500,7 +543,12 @@ if (!gotTheLock) {
       return;
     }
     showMacDock();
-    mainWindow.show();
+    if (mainWindow.isMinimized()) {
+      mainWindow.restore();
+    }
+    if (!mainWindow.isVisible()) {
+      mainWindow.show();
+    }
     mainWindow.focus();
 
     if (IS_MAC) {
@@ -512,7 +560,11 @@ if (!gotTheLock) {
     if (!isMainWindowSender(event)) {
       return;
     }
-    if (!mainWindow.isFocused() && settings.get("taskbarFlashEnabled")) {
+    if (
+      !mainWindow.isFocused() &&
+      settings.get("taskbarFlashEnabled") &&
+      !shouldSkipTaskbar()
+    ) {
       mainWindow.flashFrame(true);
 
       if (IS_MAC) {

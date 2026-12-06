@@ -10,7 +10,7 @@ export const trayMenuTemplate: MenuItemConstructorOptions[] = [
     click: (): void => {
       const mainWindow = getMainWindow();
       if (mainWindow != null && !mainWindow.isDestroyed()) {
-        if (mainWindow.isVisible()) {
+        if (mainWindow.isVisible() && !mainWindow.isMinimized()) {
           if (IS_MAC) {
             app.hide();
           } else {
@@ -18,7 +18,12 @@ export const trayMenuTemplate: MenuItemConstructorOptions[] = [
           }
         } else {
           showMacDock();
-          mainWindow.show();
+          if (mainWindow.isMinimized()) {
+            mainWindow.restore();
+          }
+          if (!mainWindow.isVisible()) {
+            mainWindow.show();
+          }
           mainWindow.focus();
         }
       }
