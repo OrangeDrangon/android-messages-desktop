@@ -1,4 +1,4 @@
-# Android Messages™ Desktop ![master status](https://github.com/OrangeDrangon/android-messages-desktop/actions/workflows/master.yml/badge.svg)
+# Android Messages™ Desktop
 
 Run Android Messages as a desktop app, a la iMessage. For those of us that prefer not to have a browser tab always open for this sort of thing.
 
@@ -17,17 +17,13 @@ Inspired by:
 
 Download your build from the [releases](https://github.com/OrangeDrangon/android-messages-desktop/releases/latest) page.
 
+# Install on Flathub
+
+`flatpak install flathub io.github.OrangeDrangon.android-messages-desktop`
+
 # Install on Archlinux via AUR
 
 `paru -S android-messages-desktop-bin` or the relevant command in your aur helper.
-
-# Install on MacOS via Homebrew
-
-`brew install --cask orangedrangon-android-messages`
-
-# Install on Windows via Scoop
-
-`scoop bucket add extras && scoop install android-messages`
 
 # Portable Mode (Windows)
 
