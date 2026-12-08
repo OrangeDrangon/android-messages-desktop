@@ -1,5 +1,17 @@
 # Changelog
 
+## [7.2.0](https://github.com/OrangeDrangon/android-messages-desktop/compare/v7.1.1...v7.2.0) (2026-12-07)
+
+
+### Features
+
+* add option to hide window from taskbar on Windows ([#688](https://github.com/OrangeDrangon/android-messages-desktop/issues/688)) ([868c1e6](https://github.com/OrangeDrangon/android-messages-desktop/commit/868c1e6e4041acbfee4f4294905c022c104cadb6))
+
+
+### Bug Fixes
+
+* keep full macOS titlebar draggable and add subtle visual boundary ([#686](https://github.com/OrangeDrangon/android-messages-desktop/issues/686)) ([65c66e9](https://github.com/OrangeDrangon/android-messages-desktop/commit/65c66e96db9535ff6997ca9b477983630aec0b9a))
+
 ## [7.1.1](https://github.com/OrangeDrangon/android-messages-desktop/compare/v7.1.0...v7.1.1) (2026-12-05)
 
 
