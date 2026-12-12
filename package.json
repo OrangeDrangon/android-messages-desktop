@@ -39,11 +39,11 @@
   },
   "devDependencies": {
     "@types/node": "25.9.12",
-    "electron": "45.6.1",
+    "electron": "45.6.2",
     "electron-builder": "26.18.0",
     "esbuild": "0.28.2",
-    "oxfmt": "0.81.0",
-    "oxlint": "1.96.0",
+    "oxfmt": "0.82.0",
+    "oxlint": "1.97.0",
     "png2icons": "2.0.1",
     "typescript": "7.0.2"
   }
