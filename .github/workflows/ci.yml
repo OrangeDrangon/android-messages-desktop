@@ -68,7 +68,7 @@ jobs:
           - os: windows-latest
             target: --win nsis
           - os: ubuntu-latest
-            target: --linux AppImage
+            target: --linux AppImage --x64 --arm64
 
     steps:
       - name: Checkout
