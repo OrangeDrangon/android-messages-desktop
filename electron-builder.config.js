@@ -23,7 +23,14 @@ export default {
     appimage: "1.0.3",
   },
   linux: {
-    target: ["AppImage", "deb", "pacman", "rpm", "freebsd", "zip"],
+    target: [
+      { target: "AppImage", arch: ["x64", "arm64"] },
+      { target: "deb", arch: ["x64", "arm64"] },
+      { target: "pacman", arch: ["x64", "arm64"] },
+      { target: "rpm", arch: ["x64", "arm64"] },
+      { target: "freebsd", arch: ["x64"] },
+      { target: "zip", arch: ["x64", "arm64"] },
+    ],
     executableName: "AndroidMessages",
     category: "Network",
     desktop: {
