@@ -38,12 +38,12 @@
     "electron-updater": "6.8.11"
   },
   "devDependencies": {
-    "@types/node": "25.9.12",
+    "@types/node": "25.9.13",
     "electron": "45.7.0",
     "electron-builder": "26.18.0",
     "esbuild": "0.28.2",
-    "oxfmt": "0.82.0",
-    "oxlint": "1.97.0",
+    "oxfmt": "0.83.0",
+    "oxlint": "1.98.0",
     "png2icons": "2.0.1",
     "typescript": "7.0.2"
   }
