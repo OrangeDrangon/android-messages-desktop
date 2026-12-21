@@ -113,7 +113,7 @@ jobs:
       name: ci
       deployment: false
     container:
-      image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-26.08@sha256:111099b6eb3dab58357243adadd105d897457245c735dda9f81e58e95622b766
+      image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-26.08@sha256:da1a416ff36581a49002a90a5c02450b0b402f3c7334a3810e359d845ae293dd
       options: --privileged
 
     steps:
