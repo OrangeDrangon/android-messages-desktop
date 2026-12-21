@@ -1,5 +1,12 @@
 # Changelog
 
+## [7.3.0](https://github.com/OrangeDrangon/android-messages-desktop/compare/v7.2.0...v7.3.0) (2026-12-21)
+
+
+### Features
+
+* publish arm64 Linux builds ([#703](https://github.com/OrangeDrangon/android-messages-desktop/issues/703)) ([79b246a](https://github.com/OrangeDrangon/android-messages-desktop/commit/79b246a3c009d5f364eb86b3bda48388a62ca9eb))
+
 ## [7.2.0](https://github.com/OrangeDrangon/android-messages-desktop/compare/v7.1.1...v7.2.0) (2026-12-07)
 
 
