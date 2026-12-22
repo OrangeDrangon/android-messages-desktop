@@ -46,6 +46,15 @@
     <color type="primary" scheme_preference="dark">#174ea6</color>
   </branding>
   <releases>
+    <release type="stable" version="7.3.0" date="2026-12-21T00:00:00Z">
+      <description>
+        <p>### Features</p>
+        <p>publish arm64 Linux builds (#703) (79b246a)</p>
+      </description>
+      <issues>
+        <issue url="https://github.com/OrangeDrangon/android-messages-desktop/issues/703">#703</issue>
+      </issues>
+    </release>
     <release type="stable" version="7.2.0" date="2026-12-07T00:00:00Z">
       <description>
         <p>### Features</p>
