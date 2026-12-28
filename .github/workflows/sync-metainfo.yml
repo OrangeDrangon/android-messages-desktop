@@ -38,7 +38,7 @@ jobs:
     permissions:
       contents: write
     container:
-      image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-26.08@sha256:da1a416ff36581a49002a90a5c02450b0b402f3c7334a3810e359d845ae293dd
+      image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-26.08@sha256:218bdea6fb192f190fbbe85c6012cf527e9f5765df99c3997ee0aa3732122383
 
     steps:
       - name: Checkout release PR branch
